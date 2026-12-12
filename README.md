@@ -26,10 +26,13 @@ GitHub Pages from `main`, root folder: https://ikeanorweegway.github.io/kids-gam
 
 ## Games
 - `games/handwriting/`: Write It! Trace letters, numbers and sentences with a stylus. Research and design notes in `docs/handwriting-research.md`.
+- `games/math/`: Count It! Preschool math: adding and taking away on ten frames (two columns of five), groups of, sharing, and fractions as the same amount. She works it out on the mat (counters, add a group, share cookies, colour pieces, or a crayon), says the answer, then writes the number with Write It's fading dots. `hwcore.js` and `glyphs.js` are copies of Write It's files: change both together. Design notes in `docs/math-design.md`.
 
 ## Tests
 - `node tests/test_core.cjs`: grading and layout, no browser needed.
 - `node tests/test_browser.cjs [screenshot-folder]`: drives the game in headless Chrome (needs `google-chrome`).
+- `node tests/test_math_core.cjs`: Count It questions, levels and spoken-answer matching.
+- `node tests/test_math_browser.cjs [screenshot-folder]`: plays Count It rounds in headless Chrome, including tracing the answers.
 
 ## Using it on an iPad
 Open the site in Safari, tap Share, then Add to Home Screen. It then opens full-screen and works offline.

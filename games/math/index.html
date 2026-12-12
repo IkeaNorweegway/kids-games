@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Count It">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f8fc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<title>Count It! Early math practice</title>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+
+<div id="grownup" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="gu-title">
+  <div class="sheet">
+    <h2 id="gu-title">For grown-ups</h2>
+    <div id="gu-gate">
+      <p>Ask the grown-up: what is <b id="gate-q"></b>?</p>
+      <input id="gate-a" inputmode="numeric" autocomplete="off" aria-label="Answer">
+      <button class="btn" id="gate-go">Open</button>
+    </div>
+    <div id="gu-body" hidden>
+      <p class="note"><b>How it works:</b> the question is read aloud. She can use the mat on the right (counters, groups, sharing or colouring, plus a crayon), then says the answer. Then she writes the number with the same fading dots as Write It: full dots for a number's first 3 times, faint dots for the next 3, a start dot for the next 3, then from memory. A missed stroke replays the demonstration.</p>
+      <div class="row">Kinds of question
+        <span class="checks">
+          <label><input type="checkbox" data-type="add"> Adding</label>
+          <label><input type="checkbox" data-type="sub"> Taking away</label>
+          <label><input type="checkbox" data-type="mul"> Groups of</label>
+          <label><input type="checkbox" data-type="div"> Sharing</label>
+          <label><input type="checkbox" data-type="frac"> Fractions (same amount)</label>
+        </span>
+      </div>
+      <div class="row">Levels (move up after 4 first-try answers, down after 2 misses)
+        <span class="checks" id="set-levels"></span>
+      </div>
+      <label class="row">Questions in a round<select id="set-round">
+        <option value="4">4</option><option value="5">5</option><option value="8">8</option><option value="10">10</option>
+      </select></label>
+      <label class="row">Answer by speaking (number buttons appear if the iPad does not hear her)<input type="checkbox" id="set-speech"></label>
+      <label class="row">Writing help<select id="set-guide">
+        <option value="auto">Fades with practice (like Write It)</option>
+        <option value="faint">Never less than faint dots</option>
+        <option value="dots">Always full dots</option>
+      </select></label>
+      <label class="row">Writing marking<select id="set-diff">
+        <option value="easy">Gentle (wide band)</option>
+        <option value="normal">Normal</option>
+        <option value="strict">Careful (narrow band)</option>
+      </select></label>
+      <label class="row">Pencil only (ignore palm and fingers once a pencil is used)<input type="checkbox" id="set-palm"></label>
+      <label class="row">Sound and voice<input type="checkbox" id="set-sound"></label>
+      <p class="note"><b>Levels.</b> Adding and taking away: 1 up to 5 with counters shown, 2 up to 10 shown, 3 up to 10 numbers only (she builds it on the mat), 4 up to 20 in two ten frames. Groups of: 1 small groups shown, 2 up to 4 groups of 5, 3 one group shown and she adds the rest. Sharing: 2, then 3, then 4 friends. Fractions: 1 halves into quarters, 2 thirds, sixths and eighths, 3 back to bigger pieces with the symbols shown.</p>
+      <p class="note"><b>Privacy:</b> no accounts, ads or tracking. Progress is saved only on this device. When she speaks an answer, Safari may send the audio to Apple to turn it into words; the app itself never stores or sends it. You can turn speaking off and use the number buttons instead.</p>
+      <div class="actions">
+        <button class="btn ghost" id="reset-progress">Clear stars and levels</button>
+        <button class="btn" id="gu-close">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="glyphs.js"></script>
+<script src="hwcore.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
