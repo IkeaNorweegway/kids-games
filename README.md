@@ -9,6 +9,9 @@ Browser games for kids. Plain HTML, CSS and JavaScript. No install, runs on iPad
 - Safe for kids: no accounts, no ads, no tracking, no external requests, no personal data collected.
 - Sound starts only after the first tap (iOS rule).
 - Progress, if saved, uses localStorage and the game still works if it is cleared.
+- No reading needed: every button, menu and cue is a picture, an animation or a sound. Words only where they are the content, and in a grown-up panel behind a gate.
+- A child can start it alone: the first screen has one big play button that goes straight to the next thing to do.
+- Calm and light: pastel colours, soft sounds, no buzzers, no timers.
 
 ## Layout
 - `index.html`: home page linking every game

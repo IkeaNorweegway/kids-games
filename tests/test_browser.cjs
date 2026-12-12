@@ -55,22 +55,31 @@ const server = http.createServer((q, r) => {
   const state = async () => JSON.parse(await ev(`JSON.stringify((()=>{const P=HW.app.P;return P?{cursor:P.cursor,strokeIdx:P.strokeIdx,n:P.flat.length,done:P.done,H:P.H,page:P.page,lines:P.lay.lines.length,stars:P.inst.map(s=>s.stars),fails:P.inst.map(s=>s.fails)}:null})())`));
   const px = async (i, si) => JSON.parse(await ev(`JSON.stringify(HW.app.P.flat[${i}].px[${si}])`));
 
-  ok(await ev(`!!document.querySelector('.card.c1')`), 'home screen shows');
-  shot('01-home');
+  const noWords = async where => { const t = await ev(`(()=>{const a=document.querySelector('#app').cloneNode(true);a.querySelectorAll('textarea,.pill').forEach(e=>e.remove());return a.innerText})()`); ok(t.replace(/[\d\s]/g, '') === '', 'no words on the ' + where + ' screen: ' + JSON.stringify(t.trim().slice(0, 60))); };
+  ok(await ev(`!!document.querySelector('.bigplay')`), 'home screen shows the big play button');
+  await noWords('home');
+  await shot('01-home');
+  await ev(`HW.app.go('free')`); await sleep(80); await noWords('pick a letter'); await shot('01b-free');
+  await ev(`HW.app.go('sentence')`); await sleep(80); await noWords('sentence'); await shot('01c-sentence');
+  await ev(`HW.app.go('home')`); await sleep(80);
   await ev(`document.querySelector('[data-act=map]').click()`); await sleep(100);
   ok(await ev(`document.querySelectorAll('.lesson').length`) === 61, 'map lists 61 lessons');
   ok(await ev(`document.querySelectorAll('.lesson:not(.locked)').length`) === 1, 'only the first lesson is open');
+  await noWords('map');
   await shot('02-map');
 
   // Level 1 shapes: trace the first copy (line), perfectly, with the pencil
   await ev(`HW.app.startLesson('L1-shapes')`); await sleep(150);
   let rc = await rect(); let st = await state();
   ok(st && st.n === 8 * 3, 'shapes lesson has 8 rows x 3 copies: ' + (st && st.n));
+  ok(await ev(`!!HW.app.demo`), 'a new letter starts with a demonstration');
+  await noWords('tracing');
   await shot('03-shapes-start');
   // wrong: start far from the dot -> rejected, cursor stays
   let g = await px(0, 0);
   await traceStroke(g, rc, { dx: 120, dy: 20 });
   st = await state(); ok(st.cursor === 0 && st.fails[0] === 1, 'off-line stroke rejected');
+  ok(await ev(`!!HW.app.demo`), 'a rejected stroke replays the demonstration');
   // wrong direction
   await traceStroke(g, rc, { reverse: true });
   st = await state(); ok(st.cursor === 0 && st.fails[0] === 2, 'backwards stroke rejected');
@@ -97,10 +106,16 @@ const server = http.createServer((q, r) => {
   st = await state(); ok(st.done, 'lesson reaches the end');
   ok(await ev(`!!document.querySelector('#win .bigstars')`), 'win dialog appears');
   await shot('05-win');
+  ok(await ev(`document.querySelector('#win').innerText.trim()`) === '', 'win dialog has no words');
   const stars = await ev(`HW.app.save.stars['L1-shapes']`); ok(stars === 3, 'perfect tracing earns 3 stars, got ' + stars);
   ok(await ev(`HW.app.save.stars['L1-shapes']>=1 && JSON.parse(localStorage.getItem('writeit-v1')).stars['L1-shapes']>=1`), 'stars are saved');
   await ev(`document.querySelector('#win [data-act=map]').click()`); await sleep(100);
   ok(await ev(`document.querySelectorAll('.lesson:not(.locked)').length`) === 2, 'finishing a lesson opens the next');
+
+  // the big play button continues to the next lesson with no grown-up help
+  await ev(`HW.app.go('home')`); await sleep(80);
+  await ev(`document.querySelector('.bigplay').click()`); await sleep(150);
+  ok(await ev(`HW.app.P && HW.app.P.spec.lessonId`) === 'L1-cap1', 'play goes straight to the next lesson');
 
   // sentence mode at a small size, tracing a whole sentence
   await ev(`HW.app.go('sentence')`); await sleep(100);

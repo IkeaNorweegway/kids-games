@@ -25,3 +25,10 @@ Searched 2026-12-12. Findings are practitioner and curriculum guidance more than
 - `pointermove` can be sparse with Apple Pencil Pro ([Apple forums](https://developer.apple.com/forums/thread/776468)). We read `getCoalescedEvents()` and join points with straight segments.
 - Speech recognition is available in iOS Safari 14.5+ as `webkitSpeechRecognition`, must start from a tap, and `continuous` mode is unreliable on iOS ([Apple forums](https://developer.apple.com/forums/thread/699881), [caniuse](https://caniuse.com/web-speech)). We use one-shot recognition.
 - Safari may send the audio to Apple's servers for recognition. The app stores and sends nothing itself. The Grown-up panel says so, and the sentence can always be typed.
+
+## Interface for a child who cannot read yet (2026-12-12 revision)
+- Every action is a picture button: play, back, the path, pick a letter, sentence, show me, try again, say it, skip.
+- Cues are shown, not told. A new letter starts with its name spoken and a green line drawing the strokes in order. A stroke that misses fades away softly and the demonstration replays for that stroke. The next start dot pulses.
+- Feedback is stars, colour and soft tones. There are no error buzzers and no timers.
+- The home screen's big play button goes straight to the next lesson, so no adult is needed to get started.
+- Speech: the letter name, or the sentence, is read aloud with the device's own voice (`speechSynthesis`).
