@@ -34,6 +34,8 @@
     gear: '<circle cx="12" cy="12" r="3.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
     pencil: '<path d="M4 20l1.2-5L16 4.2l3.8 3.8L9 18.8z"/><path d="M13.6 6.6l3.8 3.8"/>',
     path: '<path d="M6 20c0-4 7-3.5 7-8S6 8 6 4" stroke-dasharray="0.1 3.4"/><circle class="fill" cx="6" cy="20" r="2.2"/><path class="fill" d="M17.5 3l1.3 2.7 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z"/>',
+    maze: '<path d="M3.5 3.5h17v17h-17zM3.5 8.5h5M12 3.5v5h4M8.5 12.5h8M8.5 12.5v8M16.5 12.5v4M12.5 16.5v4"/>',
+    dots: '<path d="M5 19L12 5" /><path d="M12 5l7 14" stroke-dasharray="0.1 3.6"/><circle class="fill" cx="5" cy="19" r="2.4"/><circle class="fill" cx="12" cy="5" r="2.4"/><circle class="fill" cx="19" cy="19" r="2.4"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'
   };
   const icon = (name, cls) => `<svg class="ico ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
@@ -90,7 +92,8 @@
     const open = lessons.filter(l => unlocked(l.id));
     return (open.find(l => !save.stars[l.id]) || open.find(l => save.stars[l.id] < 3) || open[0]).id;
   }
-  const totalStars = () => lessons.reduce((a, l) => a + (save.stars[l.id] || 0), 0);
+  const sumObj = o => Object.values(o || {}).reduce((a, b) => a + (b || 0), 0);
+  const totalStars = () => lessons.reduce((a, l) => a + (save.stars[l.id] || 0), 0) + sumObj(save.pz && save.pz.maze) + sumObj(save.pz && save.pz.dots);
 
   // ───────────── screens ─────────────
   let screen = 'home';
@@ -100,12 +103,14 @@
 
   function go(name, arg) {
     stopPlay();
+    if (window.HW.onLeave) window.HW.onLeave();    // mazes and dots (puzzles-ui.js)
     screen = name;
     if (name === 'home') renderHome();
     else if (name === 'map') renderMap();
     else if (name === 'free') renderFree();
     else if (name === 'sentence') renderSentence();
     else if (name === 'play') startPlay(arg);
+    else if (window.HW.screens && window.HW.screens[name]) window.HW.screens[name](arg);
   }
 
   function renderHome() {
@@ -120,6 +125,8 @@
           <button class="tile t-sky" data-act="map" aria-label="The path">${icon('path')}</button>
           <button class="tile t-lav" data-act="free" aria-label="Pick a letter"><span class="aa">${glyphSVG('A', 44)}${glyphSVG('a', 44)}${glyphSVG('2', 44)}</span></button>
           <button class="tile t-peach" data-act="sentence" aria-label="Write a sentence">${icon('pencil')}</button>
+          <button class="tile t-mint" data-act="mazes" aria-label="Mazes">${icon('maze')}</button>
+          <button class="tile t-sun" data-act="dots" aria-label="Connect the dots">${icon('dots')}</button>
         </div>
       </div>`;
   }
@@ -522,7 +529,7 @@
     const w = $('#win'); if (w && ['again', 'map', 'sentence', 'free', 'home', 'lesson'].includes(act)) w.remove();
     const rs = $('#rest'); if (rs) rs.remove();
     switch (act) {
-      case 'home': case 'map': case 'free': case 'sentence': go(act); break;
+      case 'home': case 'map': case 'free': case 'sentence': case 'mazes': case 'dots': go(act); break;
       case 'play': startLesson(nextLessonId()); break;
       case 'closerest': break;
       case 'grownup': openGrownup(); break;
@@ -565,7 +572,7 @@
   const bindSet = (id, key, prop) => $(id).addEventListener('change', e => { S[key] = e.target[prop || 'value']; persist(); });
   bindSet('#set-diff', 'difficulty'); bindSet('#set-palm', 'palm', 'checked'); bindSet('#set-sound', 'sound', 'checked'); bindSet('#set-unlock', 'unlockAll', 'checked'); bindSet('#set-lines', 'lines');
   $('#gu-close').addEventListener('click', () => { $('#grownup').hidden = true; if (screen === 'map') renderMap(); else if (screen === 'home') renderHome(); });
-  $('#reset-progress').addEventListener('click', () => { if (confirm('Clear all of her stars?')) { save.stars = {}; persist(); $('#grownup').hidden = true; go('home'); } });
+  $('#reset-progress').addEventListener('click', () => { if (confirm('Clear all of her stars?')) { save.stars = {}; save.pz = {}; persist(); $('#grownup').hidden = true; go('home'); } });
 
   // iOS: stop the page rubber-banding under the pencil
   document.addEventListener('touchmove', e => { if (e.target.closest('#stage')) e.preventDefault(); }, { passive: false });
@@ -573,6 +580,8 @@
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
 
+  // shared with puzzles-ui.js (mazes and connect the dots)
+  window.HW.ui = { icon, btn, star, starRow, sfx, say, S, app, save, persist, totalStars };
   window.HW.app = { get P() { return P; }, get demo() { return demo; }, go, save, S, startLesson, draft };
   renderHome();
 })();

@@ -32,3 +32,9 @@ Searched 2026-12-12. Findings are practitioner and curriculum guidance more than
 - Feedback is stars, colour and soft tones. There are no error buzzers and no timers.
 - The home screen's big play button goes straight to the next lesson, so no adult is needed to get started.
 - Speech: the letter name, or the sentence, is read aloud with the device's own voice (`speechSynthesis`).
+
+## Mazes and connect-the-dots (2026-12-12)
+Added as pencil-control warm-ups beside the letters. No new research search was done for this; they follow the same rules as the rest of the app (no reading, no timers, soft feedback, fading support).
+- **Mazes** (12, from 3x2 to 12x7 cells): an animal finds its food. Each maze has one way through. A wall stops the line without a buzzer, and the line carries on once the pencil comes back. Going back along the line rubs it out. Cutting a corner a little is allowed. A new maze each play. Stars: 3 for 0–1 bumps, 2 for 2–4, 1 for more. Show me runs a green trail to the finish and caps the maze at 2 stars.
+- **Connect the dots** (13 pictures, from 3 dots to 20): each number is said aloud as she reaches it, so it also practises counting to 20. The next dot pulses. The first five pictures show faint lines between dots, and any line she misses twice gets one too. Wandering far off the line fades it. Touching a dot that is not next does nothing. The finished picture colours in, and its name is said aloud. Same star bands as the mazes.
+- Stars count toward the home total and are saved in the same place (`writeit-v1`, under `pz`). Clear all stars clears these too. Unlock every level opens them all.
