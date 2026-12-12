@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Write It">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fff8e7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<title>Write It! Handwriting practice</title>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+
+<div id="grownup" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="gu-title">
+  <div class="sheet">
+    <h2 id="gu-title">For grown-ups</h2>
+    <div id="gu-gate">
+      <p>Ask the grown-up: what is <b id="gate-q"></b>?</p>
+      <input id="gate-a" inputmode="numeric" autocomplete="off" aria-label="Answer">
+      <button class="btn" id="gate-go">Open</button>
+    </div>
+    <div id="gu-body" hidden>
+      <label class="row">Marking<select id="set-diff">
+        <option value="easy">Gentle (wide band)</option>
+        <option value="normal">Normal</option>
+        <option value="strict">Careful (narrow band)</option>
+      </select></label>
+      <label class="row">Pencil only (ignore palm and fingers once a pencil is used)<input type="checkbox" id="set-palm"></label>
+      <label class="row">Sound<input type="checkbox" id="set-sound"></label>
+      <label class="row">Unlock every level<input type="checkbox" id="set-unlock"></label>
+      <label class="row">Guide lines<select id="set-lines">
+        <option value="three">Three lines (top, middle, bottom)</option>
+        <option value="two">Two lines (top and bottom)</option>
+        <option value="none">Bottom line only</option>
+      </select></label>
+      <p class="note">Letters are printed with one consistent stroke order, top to bottom and left to right. If her school teaches a different order, tell the teacher what you are using or follow theirs.</p>
+      <p class="note"><b>Privacy:</b> this app has no accounts, ads or tracking. Progress is saved only on this iPad. When she speaks a sentence, Safari may send the audio to Apple to turn it into words; the app itself never stores or sends it. You can always type the sentence instead.</p>
+      <div class="actions">
+        <button class="btn ghost" id="reset-progress">Clear all stars</button>
+        <button class="btn" id="gu-close">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="glyphs.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

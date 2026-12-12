@@ -13,3 +13,13 @@ Browser games for kids. Plain HTML, CSS and JavaScript. No install, runs on iPad
 ## Layout
 - `index.html`: home page linking every game
 - `games/`: one folder per game
+
+## Games
+- `games/handwriting/`: Write It! Trace letters, numbers and sentences with a stylus. Research and design notes in `docs/handwriting-research.md`.
+
+## Tests
+- `node tests/test_core.cjs`: grading and layout, no browser needed.
+- `node tests/test_browser.cjs [screenshot-folder]`: drives the game in headless Chrome (needs `google-chrome`).
+
+## Using it on an iPad
+Open the site in Safari, tap Share, then Add to Home Screen. It then opens full-screen and works offline.
