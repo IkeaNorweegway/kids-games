@@ -14,8 +14,15 @@ Browser games for kids. Plain HTML, CSS and JavaScript. No install, runs on iPad
 - Calm and light: pastel colours, soft sounds, no buzzers, no timers.
 
 ## Layout
-- `index.html`: home page linking every game
+- `index.html`: home page, one picture tile per game (add a game: copy an `<li>`, point it at `games/<name>/`, use the game's icon, and add that icon to `FILES` in `sw.js`)
+- `sw.js`, `manifest.webmanifest`, `icon*`: lets the home page work offline and go on a home screen
 - `games/`: one folder per game
+
+## Offline caches
+Every game shares one origin with the home page (and with any other GitHub Pages site on this account), so a game's service worker must only delete its own old caches: name them `<game>-vN` and filter on that prefix.
+
+## Hosting
+GitHub Pages from `main`, root folder: https://ikeanorweegway.github.io/kids-games/. Every push to `main` goes live in a minute or two.
 
 ## Games
 - `games/handwriting/`: Write It! Trace letters, numbers and sentences with a stylus. Research and design notes in `docs/handwriting-research.md`.
