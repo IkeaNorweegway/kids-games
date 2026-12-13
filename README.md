@@ -26,7 +26,7 @@ GitHub Pages from `main`, root folder: https://ikeanorweegway.github.io/kids-gam
 
 ## Games
 - `games/handwriting/`: Write It! Trace letters, numbers and sentences with a stylus, plus mazes and connect-the-dots for pencil control (`puzzles.js` logic, `puzzles-ui.js` screens). Research and design notes in `docs/handwriting-research.md`.
-- `games/math/`: Count It! Preschool math: adding and taking away on ten frames (two columns of five), groups of, sharing, and fractions as the same amount. She works it out on the mat (counters, add a group, share cookies, colour pieces, or a crayon), says the answer, then writes the number with Write It's fading dots. `hwcore.js` and `glyphs.js` are copies of Write It's files: change both together. Design notes in `docs/math-design.md`.
+- `games/math/`: Count It! Preschool math: adding and taking away on ten frames (two columns of five), groups of, sharing, and fractions as the same amount. She works it out on the mat (counters, add a group, drag cookies onto friends' plates to share them, colour pieces, or a crayon), says the answer, then writes the number with Write It's fading dots. `hwcore.js` and `glyphs.js` are copies of Write It's files: change both together. Design notes in `docs/math-design.md`.
 
 ## Tests
 - `node tests/test_core.cjs`: grading and layout, no browser needed.

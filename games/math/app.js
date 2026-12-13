@@ -141,7 +141,7 @@
   const face = (x, y, i) => `<circle cx="${x}" cy="${y}" r="20" class="face"/><circle cx="${x - 7}" cy="${y - 3}" r="2.6" class="eye"/><circle cx="${x + 7}" cy="${y - 3}" r="2.6" class="eye"/><path d="M${x - 7} ${y + 7}q7 6 14 0" class="smile"/><path d="M${x - 22} ${y - 6}a22 22 0 0 1 44 0q-22-14-44 0z" fill="${HAIR[i % 4]}"/>`;
 
   /* Sharing: a pile of cookies on top, friends with plates below.
-   * pile: number left; plates: cookies on each; opt.tap for the mat; opt.count marks plate 0 for counting. */
+   * pile: number left; plates: cookies on each; opt.tap for the mat (cookies can be dragged, see bindDrag); opt.count marks plate 0 for counting. */
   function shareSVG(f, pile, plates, opt) {
     opt = opt || {};
     const sp = 120, W = Math.max(f * sp, 10 * 34 + 20), pileRows = Math.max(1, Math.ceil(Math.max(pile, 1) / 10));
@@ -149,21 +149,21 @@
     let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">`;
     if (!opt.hidePile) {
       const per = Math.min(10, Math.max(pile, 1)), x0 = W / 2 - (per - 1) * 17;
-      if (opt.tap) s += `<rect x="4" y="2" width="${W - 8}" height="${topH - 6}" rx="18" fill="#fdf8ef"/>`;
-      for (let i = 0; i < pile; i++) s += cookie(x0 + (i % 10) * 34, 22 + Math.floor(i / 10) * 34, 14);
+      if (opt.tap) s += `<rect x="4" y="2" width="${W - 8}" height="${topH - 6}" rx="18" fill="#fdf8ef" class="pilezone" data-pile="1"/>`;
+      for (let i = 0; i < pile; i++) s += cookie(x0 + (i % 10) * 34, 22 + Math.floor(i / 10) * 34, 14, opt.tap ? 'class="grab" data-pile="1"' : '');
     }
     const ox = W / 2 - (f - 1) * sp / 2;
     for (let j = 0; j < f; j++) {
       const cx = ox + j * sp, fy = topH + 26, py = topH + 108;
       s += face(cx, fy, j);
-      s += `<ellipse cx="${cx}" cy="${py}" rx="52" ry="44" class="plate"/>`;
+      s += `<ellipse cx="${cx}" cy="${py}" rx="52" ry="44" class="plate" data-pl="${j}"/>`;
       const n = plates[j] || 0;
       const pos = n <= 5 ? dicePos(n, 18) : Array.from({ length: n }, (_, i) => [((i % 3) - 1) * 26, (Math.floor(i / 3) - (Math.ceil(n / 3) - 1) / 2) * 22]);
       pos.slice(0, n).forEach((p, i) => { s += cookie(cx + p[0], py + p[1], n > 5 ? 10 : 12, opt.count && j === 0 ? `class="cnt" data-k="${i}"` : ''); });
       if (opt.q) s += `<text x="${cx}" y="${py + 14}" text-anchor="middle" font-size="40" class="qmark">?</text>`;
       if (opt.tap) {
         s += `<rect x="${cx - 56}" y="${topH}" width="112" height="156" class="hit" data-plate="${j}"/>`;
-        pos.slice(0, n).forEach((p, i) => { s += `<circle cx="${cx + p[0]}" cy="${py + p[1]}" r="13" class="hit" data-back="${j}"/>`; });
+        pos.slice(0, n).forEach((p, i) => { s += `<circle cx="${cx + p[0]}" cy="${py + p[1]}" r="${n > 5 ? 12 : 16}" class="hit grab" data-back="${j}"/>`; });
       }
     }
     return s + '</svg>';
@@ -275,7 +275,7 @@
   }
   function stopRound() {
     timers.splice(0).forEach(clearTimeout);
-    stopWriting();
+    stopWriting(); dropHeld();
     if (rec) { try { rec.abort(); } catch (e) { /* stopped */ } rec = null; }
     R = null; Q = null;
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { /* none */ }
@@ -331,7 +331,7 @@
     mat.className = 'mat' + (Q.drawing ? ' drawing' : '');
     if (!mat.querySelector('.area')) {
       mat.innerHTML = `<div class="area" id="area"><div id="matsvg"></div><canvas id="crayon"></canvas></div><div class="tools" id="mtools"></div>`;
-      bindCrayon();
+      bindCrayon(); bindDrag();
     }
     $('#matsvg').innerHTML = matSVG();
     const svg = $('#matsvg svg'); if (svg) { svg.style.position = 'absolute'; svg.style.inset = '8px'; svg.style.width = 'calc(100% - 16px)'; svg.style.height = 'calc(100% - 16px)'; }
@@ -404,6 +404,66 @@
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   }
   function clearCrayon() { const cv = $('#crayon'); if (cv && crayonCtx) crayonCtx.clearRect(0, 0, cv.width, cv.height); }
+
+  /* Sharing mat: cookies are things she can move. Press a cookie in the pile (or anywhere in the pile's
+   * tray) or on a plate, drag it, and let go over a friend to put it on their plate, or over the tray to
+   * put it back. Let go anywhere else and it goes home. A press without a drag is still a tap. */
+  let drag = null, dragClickBlock = 0;
+  function dropTarget(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const t = el && el.closest('#matsvg [data-plate],#matsvg [data-back],#matsvg [data-pile]');
+    if (!t) return null;
+    if (t.dataset.pile != null) return { pile: true };
+    return { plate: +(t.dataset.plate != null ? t.dataset.plate : t.dataset.back) };
+  }
+  function bindDrag() {
+    const area = $('#area');
+    area.addEventListener('pointerdown', e => {
+      if (!Q || Q.phase === 'write' || Q.drawing || Q.mat.kind !== 'share' || drag) return;
+      const t = e.target.closest('#matsvg [data-pile],#matsvg [data-back]'); if (!t) return;
+      const from = t.dataset.pile != null ? 'pile' : +t.dataset.back;
+      if (from === 'pile' ? Q.mat.pile < 1 : Q.mat.plates[from] < 1) return;
+      e.preventDefault();
+      const svg = $('#matsvg svg'), k = svg.getScreenCTM() ? svg.getScreenCTM().a : 1;
+      drag = { id: e.pointerId, mat: Q.mat, from, x0: e.clientX, y0: e.clientY, moving: false, size: Math.max(44, 34 * k) };
+      try { area.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
+    });
+    area.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      e.preventDefault();
+      if (!drag.moving) {
+        if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+        // lift it: take it out of where it was and show it under the finger
+        drag.moving = true;
+        if (drag.from === 'pile') Q.mat.pile--; else Q.mat.plates[drag.from]--;
+        const el = document.createElement('div'); el.className = 'held'; el.id = 'held';
+        el.style.width = el.style.height = drag.size + 'px';
+        el.innerHTML = `<svg viewBox="-17 -17 34 34" aria-hidden="true">${cookie(0, 0, 15)}</svg>`;
+        document.body.appendChild(el); drag.el = el;
+        sfx.tap(); renderMat();
+      }
+      drag.el.style.transform = `translate(${e.clientX - drag.size / 2}px,${e.clientY - drag.size / 2}px)`;
+      const over = dropTarget(e.clientX, e.clientY);
+      document.querySelectorAll('#matsvg .over').forEach(n => n.classList.remove('over'));
+      if (over && over.plate != null) { const pl = document.querySelector(`#matsvg .plate[data-pl="${over.plate}"]`); if (pl) pl.classList.add('over'); }
+    });
+    const end = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      if (!d.moving) return; // a tap: the click handler does the rest
+      dragClickBlock = Date.now();
+      d.el.remove();
+      const m = Q && Q.mat; if (!m || m !== d.mat) return; // the mat was cleared mid-drag
+      const over = e.type === 'pointercancel' ? null : dropTarget(e.clientX, e.clientY);
+      if (over && over.plate != null) { m.plates[over.plate]++; sfx.tap(); say(String(m.plates[over.plate])); }
+      else if (over && over.pile) { m.pile++; sfx.tap(); }
+      else if (d.from === 'pile') m.pile++;
+      else m.plates[d.from]++;
+      renderMat();
+    };
+    area.addEventListener('pointerup', end); area.addEventListener('pointercancel', end);
+  }
+  function dropHeld() { const h = $('#held'); if (h) h.remove(); drag = null; }
 
   // ───────────── answering out loud ─────────────
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -481,7 +541,7 @@
 
   function startWriting() {
     if (!Q) return;
-    Q.phase = 'write';
+    Q.phase = 'write'; dropHeld();
     renderAnswer();
     const digits = String(Q.q.answer).split('');
     const mat = $('#mat');
@@ -709,7 +769,10 @@
   document.addEventListener('click', e => {
     if (e.target.closest('#grownup')) return;
     const b = e.target.closest('[data-act]');
-    if (!b) { const t = e.target.closest('[data-cell],[data-dot],[data-plate],[data-back],[data-piece]'); if (t && Q && Q.phase !== 'write' && !Q.drawing) matTap(t); return; }
+    if (!b) {
+      if (Date.now() - dragClickBlock < 400) return; // the click that ends a drag
+      const t = e.target.closest('[data-cell],[data-dot],[data-plate],[data-back],[data-piece]'); if (t && Q && Q.phase !== 'write' && !Q.drawing) matTap(t); return;
+    }
     const act = b.dataset.act;
     ['#win', '#rest'].forEach(id => { const el = $(id); if (el) el.remove(); });
     sessionStart = sessionStart || Date.now();

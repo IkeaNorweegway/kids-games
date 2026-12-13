@@ -7,7 +7,7 @@ Preschool math practice for a child who cannot read yet. Same rules as every gam
 2. **Work it out on the mat** (right side, or below in portrait):
    - Adding and taking away: ten frames of two columns of five. Red +, blue + and − buttons, or tap a box. The count is said after every change.
    - Groups of: "add a group" puts another plate with the same number of dots on the mat. Tap dots to count them out loud.
-   - Sharing: tap a friend to give them one cookie from the pile; tap a cookie to take it back.
+   - Sharing: the cookies are things she moves. She drags a cookie from the pile onto a friend's plate (the plate lights up under her finger), from one plate to another, or back to the pile; letting go anywhere else sends it home. The plate's count is said after each drop. Tapping still works too: tap a friend to give one cookie, tap a cookie to take it back.
    - Fractions: the top shape shows the amount; she taps pieces of the bottom shape until it is the same.
    - Crayon on every mat, for drawing her own picture. The eraser clears the mat.
 3. **Say the answer.** One tap on the mic; the browser's speech recogniser hears it. Sound-alikes count ("for" is 4, "ate" is 8), and so does any of the recogniser's top 5 guesses. If nothing is heard, number buttons appear as a back-up. A wrong answer shows the number it heard in soft red, nudges the mat and repeats the question. After two misses the card shows the worked answer and counts it out loud.

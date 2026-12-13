@@ -105,6 +105,27 @@ const server = http.createServer((q, r) => {
       await click('#matsvg [data-plate="0"]'); await click('#matsvg [data-plate="1"]');
       ok(await ev(`CI.app.Q.mat.plates[0]===1&&CI.app.Q.mat.plates[1]===1&&CI.app.Q.mat.pile===CI.app.Q.q.total-2`), 'sharing: tap a friend to give one cookie');
       await click('#matsvg [data-back="0"]'); ok(await ev(`CI.app.Q.mat.plates[0]`) === 0, 'sharing: tap a cookie to take it back');
+      // drag: real pointer moves, pile -> friend 1, friend 1 -> friend 0, friend 0 -> back to the pile
+      const at = async sel => JSON.parse(await ev(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2})})()`));
+      const dragTo = async (a, b) => {
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: a.x, y: a.y, button: 'left', buttons: 1, clickCount: 1 });
+        for (let s2 = 1; s2 <= 8; s2++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: a.x + (b.x - a.x) * s2 / 8, y: a.y + (b.y - a.y) * s2 / 8, button: 'left', buttons: 1 });
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: b.y, button: 'left', buttons: 0, clickCount: 1 });
+        await sleep(60);
+      };
+      const st = () => ev(`JSON.stringify([CI.app.Q.mat.pile,...CI.app.Q.mat.plates])`);
+      const before = JSON.parse(await st());
+      await dragTo(await at('#matsvg .grab[data-pile]'), await at('#matsvg .plate[data-pl="1"]'));
+      let now = JSON.parse(await st());
+      ok(now[0] === before[0] - 1 && now[2] === before[2] + 1 && now[1] === before[1], 'sharing: drag a cookie from the pile onto a friend\'s plate ' + JSON.stringify([before, now]));
+      ok(await ev(`CI.app.spoken.at(-1)`) === String(now[2]), 'sharing: the plate\'s count is said after a drop');
+      ok(await ev(`!document.querySelector('#held')`), 'sharing: the held cookie is gone after the drop');
+      await dragTo(await at('#matsvg [data-back="1"]'), await at('#matsvg .plate[data-pl="0"]'));
+      now = JSON.parse(await st()); ok(now[1] === before[1] + 1 && now[2] === before[2], 'sharing: drag a cookie from one plate to another');
+      await dragTo(await at('#matsvg [data-back="0"]'), await at('#matsvg .pilezone'));
+      now = JSON.parse(await st()); ok(now[0] === before[0] && now[1] === before[1], 'sharing: drag a cookie back to the pile');
+      await dragTo(await at('#matsvg .grab[data-pile]'), { x: 2, y: 2 });
+      now = JSON.parse(await st()); ok(JSON.stringify(now) === JSON.stringify(before), 'sharing: let go outside the mat and the cookie goes home');
     } else if (q.type === 'frac') {
       await click('#matsvg [data-piece="0"]'); ok(await ev(`CI.app.Q.mat.shaded.size`) === 1, 'fractions: tap a piece to colour it');
       ok(await ev(`document.querySelectorAll('#matsvg .piece.ref.on').length`) === q.q.num, 'fractions: the top shows the amount to match');
