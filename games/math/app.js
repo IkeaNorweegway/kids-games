@@ -808,6 +808,7 @@
     $('#set-levels').innerHTML = M.TYPES.map(t => `<label>${NAMES[t]} <select data-level="${t}">${Array.from({ length: M.MAX_LEVEL[t] }, (_, i) => `<option value="${i + 1}" ${levelOf(t) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>`).join('');
     $('#set-round').value = String(S.roundLen); $('#set-speech').checked = S.speech; $('#set-guide').value = S.guide;
     $('#set-diff').value = S.difficulty; $('#set-palm').checked = S.palm; $('#set-sound').checked = S.sound;
+    $('#set-left').checked = window.HW.glyphs.getHand() === 'left';
   }
   $('#gate-go').addEventListener('click', () => {
     if ($('#gate-a').value.trim() === $('#grownup').dataset.sum) { $('#gu-gate').hidden = true; $('#gu-body').hidden = false; fillGrownup(); }
@@ -826,6 +827,7 @@
     else if (t.id === 'set-diff') S.difficulty = t.value;
     else if (t.id === 'set-palm') S.palm = t.checked;
     else if (t.id === 'set-sound') S.sound = t.checked;
+    else if (t.id === 'set-left') window.HW.glyphs.setHand(t.checked ? 'left' : 'right');
     persist();
   });
   $('#gu-close').addEventListener('click', () => { $('#grownup').hidden = true; if (screen === 'home') renderHome(); });

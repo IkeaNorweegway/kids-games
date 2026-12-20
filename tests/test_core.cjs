@@ -1,5 +1,5 @@
 // Handwriting grading and layout, no DOM: node tests/test_core.cjs
-const { GLYPHS, GROUPS, LEVELS, lessons } = require('../games/handwriting/glyphs.js');
+const { GLYPHS, RIGHT, LEFT, setHand, getHand, GROUPS, LEVELS, lessons } = require('../games/handwriting/glyphs.js');
 const C = require('../games/handwriting/core.js');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL ' + m); } };
@@ -89,6 +89,44 @@ ok(C.tolerance(220, 'easy') > C.tolerance(220, 'strict'), 'easy band wider than 
   ok(lw.lines.length === 2 && lw.lines.every(l => l.items.length === 3), 'lesson rows are one line per glyph');
   const huge = C.layout(C.textItems('Supercalifragilisticexpialidocious', GLYPHS, 2).items, GLYPHS, 100, 400);
   ok(huge.lines.length >= 2 && huge.lines.every(l => l.items.every(it => it.x + it.w <= 400)), 'a very long word still breaks to fit');
+}
+
+// ── left hand: same shapes, across lines right to left, circles clockwise ──
+{
+  ok(getHand() === 'right' && GLYPHS.T.strokes[1][0][0] < GLYPHS.T.strokes[1][1][0], 'right hand by default');
+  const H = 150, tol = C.tolerance(H, 'normal', 'pen');
+  const g1 = (set, k, i) => px(set[k].strokes, H)[i];
+  const inkOf = poly => dense(poly);
+  const revInk = poly => dense(poly.slice().reverse());
+  // every glyph traces perfectly in the left set too, and covers the same picture
+  for (const k of Object.keys(LEFT)) {
+    px(LEFT[k].strokes, H).forEach((gs, i) => { const r = C.gradeStroke(dense(gs), gs, tol); ok(r.accepted, `left perfect trace ${k}#${i}`); });
+    ok(Math.abs(LEFT[k].w - RIGHT[k].w) < 1e-9, k + ' left glyph is the same width');
+    const pts = s => s.strokes.flat();
+    const far = pts(LEFT[k]).every(p => pts(RIGHT[k]).some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05 + 0.04));
+    ok(far, k + ' left glyph draws the same shape');
+  }
+  // no left stroke runs straight across left to right
+  for (const k of Object.keys(LEFT)) LEFT[k].strokes.forEach((s, i) => {
+    const flat = s.every(p => Math.abs(p[1] - s[0][1]) < 1e-9);
+    ok(!flat || s[s.length - 1][0] < s[0][0], `left ${k}#${i} across line goes right to left`);
+  });
+  // a right-to-left crossbar: passes in the left set, is a direction miss in the right set
+  for (const [k, i] of [['T', 1], ['t', 1], ['f', 1], ['A', 2], ['H', 2], ['E', 1], ['shape:cross', 1], ['5', 1]]) {
+    const rtl = revInk(g1(RIGHT, k, i));
+    ok(C.gradeStroke(rtl, g1(LEFT, k, i), tol).accepted, `left: ${k} bar right to left accepted`);
+    ok(!C.gradeStroke(rtl, g1(RIGHT, k, i), tol).accepted, `right: ${k} bar right to left still caught`);
+  }
+  // a clockwise circle: passes in the left set, caught in the right set
+  for (const k of ['o', 'O', '0', 'shape:circle']) {
+    const ccw = g1(RIGHT, k, 0), cwInk = inkOf(g1(LEFT, k, 0));
+    ok(C.gradeStroke(cwInk, g1(LEFT, k, 0), tol).accepted, `left: ${k} clockwise accepted`);
+    ok(!C.gradeStroke(cwInk, ccw, tol).accepted, `right: ${k} clockwise still caught`);
+    ok(!C.gradeStroke(inkOf(ccw), g1(LEFT, k, 0), tol).accepted, `left: ${k} anticlockwise caught`);
+  }
+  // setHand swaps the shared table in place
+  setHand('left'); ok(getHand() === 'left' && GLYPHS.T === LEFT.T && GLYPHS.o === LEFT.o, 'setHand left swaps GLYPHS');
+  setHand('right'); ok(GLYPHS.T === RIGHT.T, 'setHand right swaps back');
 }
 console.log(`pass ${pass}  fail ${fail}`);
 process.exit(fail ? 1 : 0);

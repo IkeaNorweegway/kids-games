@@ -4,7 +4,8 @@
  * y: 0 = top line, 0.5 = middle line, 1 = baseline, 1.5 = bottom of descenders.
  * Every glyph is a list of strokes, drawn in order, and each stroke is a list of [x, y] points.
  * Every stroke is drawn top-to-bottom or left-to-right (circles start at the top and go anticlockwise),
- * one consistent order across the whole set.  A "dot" stroke is a very short line (i, j, ., !, ?).
+ * one consistent order across the whole set.  The left-hand set (LEFT, chosen in the grown-up panel) pulls every
+ * across line right to left and draws circles and bowls clockwise.  A "dot" stroke is a very short line (i, j, ., !, ?).
  */
 (function (root) {
   'use strict';
@@ -116,21 +117,67 @@
   G["'"] = [[[0.1, 0], [0.05, 0.25]]];
   G['-'] = [[[0, 0.6], [0.35, 0.6]]];
 
+  // ---------- left-hand version ----------
+  // Same letter shapes, but every across line is pulled right to left, and circles and bowls go clockwise.
+  // Strokes that run straight across are reversed below; these glyphs need their strokes split or redrawn.
+  const cw = (cx, cy, rx, ry) => arc(cx, cy, rx, ry, -90, 270);              // clockwise from the top
+  const cwBowl = () => arc(0.3, 0.75, 0.3, 0.25, -150, 210);                 // clockwise from 11 o'clock (a, d, g, q)
+  const rev = s => s.slice().reverse();
+  const LEFT_OVERRIDES = {
+    C: [rev(G.C[0])], c: [rev(G.c[0])],
+    O: [cw(0.4, 0.5, 0.4, 0.5)], o: [cw(0.3, 0.75, 0.3, 0.25)], '0': [cw(0.3, 0.5, 0.3, 0.5)],
+    Q: [cw(0.4, 0.5, 0.4, 0.5), G.Q[1]],
+    a: [cwBowl(), G.a[1]], d: [cwBowl(), G.d[1]], g: [cwBowl(), G.g[1]], q: [cwBowl(), G.q[1]],
+    e: [[[0.6, 0.75], [0, 0.75]], arc(0.3, 0.75, 0.3, 0.25, 0, -320)],
+    Z: [[[0.65, 0], [0, 0]], [[0.65, 0], [0, 1]], [[0.65, 1], [0, 1]]],
+    z: [[[0.5, 0.5], [0, 0.5]], [[0.5, 0.5], [0, 1]], [[0.5, 1], [0, 1]]],
+    '7': [[[0.6, 0], [0, 0]], [[0.6, 0], [0.2, 1]]],
+    '4': [[[0.45, 0], [0, 0.65]], [[0.65, 0.65], [0, 0.65]], [[0.45, 0], [0.45, 1]]]
+  };
+  const SHAPE_OVERRIDES = { circle: [cw(0.4, 0.5, 0.4, 0.5)] };
+  const flat = s => s.length > 1 && s.every(p => Math.abs(p[1] - s[0][1]) < 1e-9) && s[s.length - 1][0] > s[0][0];
+  const leftOf = (table, overrides) => {
+    const out = {};
+    Object.keys(table).forEach(k => { out[k] = overrides[k] || table[k].map(s => (flat(s) ? rev(s) : s)); });
+    return out;
+  };
+  const G_LEFT = leftOf(G, LEFT_OVERRIDES), SHAPES_LEFT = leftOf(SHAPES, SHAPE_OVERRIDES);
+
   // Normalise: shift so the glyph starts at x = 0, work out its width.
-  const GLYPHS = {};
+  let target = {};
   function add(key, strokes) {
     let minX = Infinity, maxX = -Infinity, maxY = -Infinity;
     strokes.forEach(s => s.forEach(p => { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); maxY = Math.max(maxY, p[1]); }));
     const w = Math.max(maxX - minX, 0.2);
-    GLYPHS[key] = {
+    target[key] = {
       key,
       w,
       desc: maxY > 1.05,
       strokes: strokes.map(s => s.map(p => [p[0] - minX, p[1]]))
     };
   }
-  Object.keys(G).forEach(k => add(k, G[k]));
-  Object.keys(SHAPES).forEach(k => add('shape:' + k, SHAPES[k]));
+  function build(glyphs, shapes) {
+    target = {};
+    Object.keys(glyphs).forEach(k => add(k, glyphs[k]));
+    Object.keys(shapes).forEach(k => add('shape:' + k, shapes[k]));
+    return target;
+  }
+  const RIGHT = build(G, SHAPES), LEFT = build(G_LEFT, SHAPES_LEFT);
+
+  // GLYPHS is one shared table that every screen reads; setHand swaps its contents in place.
+  // The hand is saved under one key shared by every game on this site, so Write It and Count It agree.
+  const HAND_KEY = 'kids-games-hand';
+  const GLYPHS = {};
+  let hand = 'right';
+  function setHand(h) {
+    hand = h === 'left' ? 'left' : 'right';
+    Object.assign(GLYPHS, hand === 'left' ? LEFT : RIGHT);
+    try { if (typeof window !== 'undefined') window.localStorage.setItem(HAND_KEY, hand); } catch (e) { /* no storage (node, private mode): the choice lasts this visit */ }
+  }
+  let saved = 'right';
+  try { if (typeof window !== 'undefined') saved = window.localStorage.getItem(HAND_KEY) || 'right'; } catch (e) { /* no storage */ }
+  hand = saved === 'left' ? 'left' : 'right';
+  Object.assign(GLYPHS, hand === 'left' ? LEFT : RIGHT);
 
   // ---------- lessons: what to practise, in teaching order ----------
   const SHAPE_NAMES = { 'shape:line': 'line', 'shape:sleep': 'sleeping line', 'shape:circle': 'circle', 'shape:cross': 'cross', 'shape:square': 'square', 'shape:slant': 'slanted line', 'shape:xshape': 'X', 'shape:triangle': 'triangle' };
@@ -174,7 +221,7 @@
     return key;
   }
 
-  const api = { GLYPHS, GROUPS, LEVELS, lessons, nameOf, arc };
+  const api = { GLYPHS, RIGHT, LEFT, GROUPS, LEVELS, lessons, nameOf, arc, setHand, getHand: () => hand };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.HW = root.HW || {}; root.HW.glyphs = api; }
 })(typeof window !== 'undefined' ? window : globalThis);

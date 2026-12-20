@@ -567,10 +567,12 @@
     if ($('#gate-a').value.trim() === $('#grownup').dataset.sum) {
       $('#gu-gate').hidden = true; $('#gu-body').hidden = false;
       $('#set-diff').value = S.difficulty; $('#set-palm').checked = S.palm; $('#set-sound').checked = S.sound; $('#set-unlock').checked = S.unlockAll; $('#set-lines').value = S.lines;
+      $('#set-left').checked = window.HW.glyphs.getHand() === 'left';
     } else { $('#gate-a').value = ''; shake($('#gate-a')); }
   });
   const bindSet = (id, key, prop) => $(id).addEventListener('change', e => { S[key] = e.target[prop || 'value']; persist(); });
   bindSet('#set-diff', 'difficulty'); bindSet('#set-palm', 'palm', 'checked'); bindSet('#set-sound', 'sound', 'checked'); bindSet('#set-unlock', 'unlockAll', 'checked'); bindSet('#set-lines', 'lines');
+  $('#set-left').addEventListener('change', e => window.HW.glyphs.setHand(e.target.checked ? 'left' : 'right'));
   $('#gu-close').addEventListener('click', () => { $('#grownup').hidden = true; if (screen === 'map') renderMap(); else if (screen === 'home') renderHome(); });
   $('#reset-progress').addEventListener('click', () => { if (confirm('Clear all of her stars?')) { save.stars = {}; save.pz = {}; persist(); $('#grownup').hidden = true; go('home'); } });
 
