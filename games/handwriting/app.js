@@ -116,7 +116,7 @@
   function renderHome() {
     app.className = 'screen home';
     app.innerHTML = `
-      <div class="topline"><span class="starcount">${star(true)}<b>${totalStars()}</b></span>
+      <div class="topline"><a class="rb" href="../../" aria-label="All games"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.6" height="6.6" rx="2"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="2"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="2"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="2"/></svg></a><span class="starcount">${star(true)}<b>${totalStars()}</b></span>
         <button class="gear" data-act="grownup" aria-label="Grown-ups">${icon('gear')}</button></div>
       <div class="hero">
         <svg class="penc" viewBox="0 0 120 40" aria-hidden="true"><path d="M6 30c18-24 30 18 48-4s30-14 42-6" class="squig"/><g transform="translate(88 3) rotate(35 14 14)"><path d="M2 26l2-8 16-16 6 6-16 16z" class="pbody"/><path d="M2 26l2-8 6 6z" class="ptip"/></g></svg>
@@ -580,7 +580,7 @@
   document.addEventListener('touchmove', e => { if (e.target.closest('#stage')) e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('../../sw.js').catch(() => { });
 
   // shared with puzzles-ui.js (mazes and connect the dots)
   window.HW.ui = { icon, btn, star, starRow, sfx, say, S, app, save, persist, totalStars };

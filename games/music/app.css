@@ -1,0 +1,18 @@
+.kind .mi{width:64px;height:64px}
+.pads{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:16px;padding:8px 18px 20px;transition:opacity .3s;touch-action:none}
+.pads.n4{grid-template-columns:1fr 1fr}
+.pad{border-radius:36px;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:clamp(60px,15vmin,130px);box-shadow:0 5px 0 rgba(93,112,144,.14);touch-action:none;transition:transform .1s,box-shadow .15s}
+.pad.hit{transform:scale(.95);box-shadow:0 0 0 9px #fff,0 0 34px 12px var(--c)}
+.pad.glow{animation:padglow 1.1s ease-in-out infinite}
+@keyframes padglow{0%,100%{box-shadow:0 0 0 5px var(--stard)}50%{box-shadow:0 0 0 15px var(--stard)}}
+.pads.wait .pad{cursor:default}
+.tools{display:flex;gap:18px;justify-content:center;flex:1}
+.recb{color:#ee8f8f}
+.recb.live{background:#ee8f8f;color:#fff}
+.off{opacity:.35}
+.rbpad{width:56px}
+.prog{flex:1;height:18px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--mintd);border-radius:9px;transition:width .2s}
+.tpic{font-size:44px}
+@media (orientation:portrait){.pads{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){.pad.glow{animation:none;box-shadow:0 0 0 12px var(--stard)}}

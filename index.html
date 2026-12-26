@@ -23,14 +23,14 @@
     background:radial-gradient(circle at 15% 10%,#fdf6e9 0,transparent 40%),radial-gradient(circle at 90% 90%,#eaf3fb 0,transparent 45%),var(--bg);
     min-height:100vh;display:flex;flex-direction:column;align-items:center
   }
-  header{padding:28px 16px 8px;text-align:center}
-  header svg{width:min(360px,80vw);height:auto;display:block}
+  header{padding:14px 16px 0;text-align:center}
+  header svg{width:min(270px,60vw,38vh);height:auto;display:block}
   h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  main{flex:1;width:100%;max-width:960px;padding:16px 24px 32px;display:flex;align-items:center;justify-content:center}
-  ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:32px;justify-content:center}
-  .tile{display:flex;flex-direction:column;align-items:center;gap:12px;text-decoration:none;color:inherit;touch-action:manipulation}
+  main{flex:1;width:100%;max-width:960px;padding:8px 20px 12px;display:flex;align-items:center;justify-content:center}
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:clamp(14px,3vh,28px) clamp(16px,3vw,34px);justify-content:center}
+  .tile{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:inherit;touch-action:manipulation}
   .tile .pic{
-    width:min(260px,62vw);aspect-ratio:1;border-radius:22%;background:var(--card);
+    width:min(200px,25vw,23vh);min-width:96px;aspect-ratio:1;border-radius:22%;background:var(--card);
     box-shadow:0 6px 24px rgba(93,112,144,.16);display:flex;align-items:center;justify-content:center;
     transition:transform .18s ease,box-shadow .18s ease;animation:bob 4s ease-in-out infinite
   }
@@ -41,7 +41,7 @@
   .tile.go .pic{transform:scale(1.06);box-shadow:0 8px 34px rgba(242,207,107,.6)}
   @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
   @media (prefers-reduced-motion:reduce){.tile .pic{animation:none;transition:none}}
-  footer{padding:12px 20px 20px;font-size:13px;color:var(--soft);text-align:center;max-width:640px;line-height:1.5}
+  footer{padding:4px 20px 12px;font-size:13px;color:var(--soft);text-align:center;max-width:640px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -64,18 +64,42 @@
 <main>
   <!-- One tile per game. Add a game: copy an <li>, point href at games/<name>/, and use the game's icon. -->
   <ul>
-    <li><a class="tile" href="games/handwriting/" aria-label="Write It! Handwriting practice">
+    <li><a class="tile" href="games/handwriting/" aria-label="Write It! Handwriting, mazes and dots">
       <span class="pic"><img src="games/handwriting/icon.svg" alt="" draggable="false"></span>
       <span class="name">Write It!</span>
+    </a></li>
+    <li><a class="tile" href="games/mazes/" aria-label="Maze It! Big mazes">
+      <span class="pic"><img src="games/mazes/icon.svg" alt="" draggable="false"></span>
+      <span class="name">Maze It!</span>
     </a></li>
     <li><a class="tile" href="games/math/" aria-label="Count It! Early math practice">
       <span class="pic"><img src="games/math/icon.svg" alt="" draggable="false"></span>
       <span class="name">Count It!</span>
     </a></li>
+    <li><a class="tile" href="games/sounds/" aria-label="Sound It! Letter sounds and first words">
+      <span class="pic"><img src="games/sounds/icon.svg" alt="" draggable="false"></span>
+      <span class="name">Sound It!</span>
+    </a></li>
+    <li><a class="tile" href="games/match/" aria-label="Match It! Card matching">
+      <span class="pic"><img src="games/match/icon.svg" alt="" draggable="false"></span>
+      <span class="name">Match It!</span>
+    </a></li>
+    <li><a class="tile" href="games/patterns/" aria-label="Pattern It! Patterns and sorting">
+      <span class="pic"><img src="games/patterns/icon.svg" alt="" draggable="false"></span>
+      <span class="name">Pattern It!</span>
+    </a></li>
+    <li><a class="tile" href="games/music/" aria-label="Music It! Play and copy tunes">
+      <span class="pic"><img src="games/music/icon.svg" alt="" draggable="false"></span>
+      <span class="name">Music It!</span>
+    </a></li>
+    <li><a class="tile" href="games/zoo/" aria-label="Zoo Keeper Take the animals home">
+      <span class="pic"><img src="games/zoo/icon.svg" alt="" draggable="false"></span>
+      <span class="name">Zoo Keeper</span>
+    </a></li>
   </ul>
 </main>
 
-<footer>For grown-ups: no ads, no accounts, no tracking. Nothing leaves the device. On an iPad, open a game in Safari, tap Share, then Add to Home Screen to play full-screen and offline.</footer>
+<footer>For grown-ups: no ads, no accounts, no tracking. Nothing leaves the device. On an iPad, open this page in Safari, tap Share, then Add to Home Screen: all the games are in that one app, and they work offline.</footer>
 
 <script>
 // Soft chime on tap, then open the game. Sound only after a tap (iOS rule).

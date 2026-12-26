@@ -115,7 +115,9 @@
     T.head = head;
     return T;
   }
-  const mazeStars = (bumps, hinted) => Math.min(hinted ? 2 : 3, bumps <= 1 ? 3 : bumps <= 4 ? 2 : 1);
+  // slack: extra bumps allowed on big mazes (Maze It)
+  const mazeStars = (bumps, hinted, slack) => Math.min(hinted ? 2 : 3, bumps <= 1 + (slack || 0) ? 3 : bumps <= 4 + 2 * (slack || 0) ? 2 : 1);
+  const mazeFor = (it, seed) => makeMaze(it.cols, it.rows, seed);     // Maze It puts its own list and its own mazeFor here
 
   // Twelve mazes, small to large. Each has an animal looking for something; the seed is for its picture on the path.
   const THEMES = [
@@ -188,7 +190,7 @@
     { id: 'sun', name: 'The sun!', color: '#f8dc8a', closed: true, pts: ring(10, 50, 50, 45, 28), extras: [{ dot: [42, 45] }, { dot: [58, 45] }, [[40, 56], [45, 61], [50, 62], [55, 61], [60, 56]]] }
   ];
 
-  const api = { rng, makeMaze, passable, solveFrom, centre, mazeTracker, mazeStars, MAZES, dotsTracker, dotsStars, PICTURES, dist, distSeg, N, E, S, W };
+  const api = { rng, makeMaze, mazeFor, passable, solveFrom, centre, mazeTracker, mazeStars, MAZES, dotsTracker, dotsStars, PICTURES, dist, distSeg, N, E, S, W };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.HW = root.HW || {}; root.HW.puzzles = api; }
 })(typeof window !== 'undefined' ? window : globalThis);

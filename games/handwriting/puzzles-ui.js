@@ -1,5 +1,6 @@
 /* Mazes and connect-the-dots screens for Write It. Picture-only, like the rest of the app.
- * Uses the helpers app.js shares on window.HW.ui and the logic in puzzles.js. */
+ * Uses the helpers app.js shares on window.HW.ui and the logic in puzzles.js.
+ * Maze It (games/mazes/) plays its big mazes on the same screen: it sets its own window.HW.ui and maze list. */
 (function () {
   'use strict';
   const U = window.HW.ui, Z = window.HW.puzzles;
@@ -25,7 +26,7 @@
     return d;
   }
   function mazeThumb(it) {
-    const m = Z.makeMaze(it.cols, it.rows, it.seed), s = 10;
+    const m = Z.mazeFor(it, it.seed), s = 10;
     const w = it.cols * s, h = it.rows * s;
     return `<svg viewBox="-3 -3 ${w + 6} ${h + 6}" aria-hidden="true"><path d="${wallPath(m, s, 0, 0)}" class="mw"/>
       <text x="${s / 2}" y="${s / 2}" font-size="${s * 0.72}" text-anchor="middle" dominant-baseline="central">${it.who}</text>
@@ -61,11 +62,12 @@
   let G = null, cv, ctx, wrap, dpr = 1, raf = 0, last = 0, penSeen = false;
   const pen = { active: false, id: null, type: 'mouse' };
 
-  function play(kind, i, seed) {
+  // tall: hard mazes stand upright on an upright screen, so the paths stay wide enough
+  function play(kind, i, seed, tall) {
     stop();
     const item = list(kind)[i]; if (!item) return;
     G = { kind, i, item, done: false, hinted: false, stray: [], fade: null, hint: null, nudge: 0, bumpsSeen: 0 };
-    if (kind === 'maze') { G.seed = seed == null ? Math.floor(Math.random() * 1e9) : seed; G.maze = Z.makeMaze(item.cols, item.rows, G.seed); G.T = Z.mazeTracker(G.maze); }
+    if (kind === 'maze') { G.seed = seed == null ? Math.floor(Math.random() * 1e9) : seed; G.tall = tall == null ? innerHeight > innerWidth : tall; G.maze = Z.mazeFor(item, G.seed, G.tall); G.T = Z.mazeTracker(G.maze); }
     else G.T = Z.dotsTracker(item);
     app.className = 'screen play';
     app.innerHTML = `<header class="bar">${btn(kind === 'maze' ? 'mazes' : 'dots', 'back', 'Back')}<span></span><span class="starcount">${star(true)}<b>${U.totalStars()}</b></span></header>
@@ -161,7 +163,7 @@
   function finish() {
     G.done = true; G.doneAt = performance.now(); pen.active = false;
     const kind = G.kind, item = G.item;
-    const stars = kind === 'maze' ? Z.mazeStars(G.T.bumps, G.hinted) : Z.dotsStars(G.T.strays, G.hinted);
+    const stars = kind === 'maze' ? Z.mazeStars(G.T.bumps, G.hinted, item.slack) : Z.dotsStars(G.T.strays, G.hinted);
     G.stars = stars;
     pz(kind)[item.id] = Math.max(pz(kind)[item.id] || 0, stars); U.persist();
     sfx.done();
@@ -312,7 +314,7 @@
     else if (!G) return;
     else if (act === 'pz-again') play(G.kind, G.i);
     else if (act === 'pz-next') play(G.kind, G.i + 1);
-    else if (act === 'pz-redo') { const g = G; play(g.kind, g.i, g.seed); }
+    else if (act === 'pz-redo') { const g = G; play(g.kind, g.i, g.seed, g.tall); }
     else if (act === 'pz-say') {
       if (G.kind === 'maze') say(G.item.line);
       else say(String(G.T.target() + 1));
@@ -325,5 +327,5 @@
 
   window.HW.screens = Object.assign(window.HW.screens || {}, { mazes: () => picker('maze'), dots: () => picker('dots') });
   window.HW.onLeave = stop;
-  window.HW.pz = { get G() { return G; }, play, toPx, toU };
+  window.HW.pz = { get G() { return G; }, play, toPx, toU, open, mazeThumb };
 })();

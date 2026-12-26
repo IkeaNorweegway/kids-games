@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f4f8fc">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../shared/kit.css">
+<style>
+  .zoo{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+  #c{display:block;border-radius:22px;touch-action:none}
+  .bar{padding:8px 16px}
+</style>
+<title>Zoo Keeper</title>
+</head>
+<body>
+<main id="app"><header class="bar" id="bar"></header><div class="zoo"><canvas id="c" aria-label="Zoo keeper game. Tap an animal to pick it up, then tap its cage. Arrow keys and space work too."></canvas></div></main>
+<script src="voices.js"></script>
+<script src="../../shared/kit.js"></script>
+<script src="animals.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

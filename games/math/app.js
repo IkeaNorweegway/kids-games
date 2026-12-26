@@ -252,7 +252,7 @@
     app.className = 'screen home';
     const lv = t => `<span class="lv">${Array.from({ length: M.MAX_LEVEL[t] }, (_, i) => `<i class="${i < levelOf(t) ? 'on' : ''}"></i>`).join('')}</span>`;
     app.innerHTML = `
-      <div class="topline"><span class="starcount">${star(true)}<b>${save.stars}</b></span>
+      <div class="topline"><a class="rb" href="../../" aria-label="All games"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.6" height="6.6" rx="2"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="2"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="2"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="2"/></svg></a><span class="starcount">${star(true)}<b>${save.stars}</b></span>
         <button class="gear" data-act="grownup" aria-label="Grown-ups">${icon('gear')}</button></div>
       <div class="hero">
         <svg class="heroart" viewBox="0 0 240 70" aria-hidden="true"><rect x="10" y="10" width="50" height="50" rx="12" fill="#fde6d6"/><circle cx="35" cy="35" r="12" fill="#f29e86"/><rect x="70" y="10" width="50" height="50" rx="12" fill="#dcebf9"/><circle cx="87" cy="35" r="7" fill="#7fa9dc"/><circle cx="103" cy="35" r="7" fill="#7fa9dc"/><rect x="130" y="10" width="50" height="50" rx="12" fill="#d6f1e5"/><g fill="#7fcfae"><circle cx="146" cy="26" r="6"/><circle cx="164" cy="26" r="6"/><circle cx="155" cy="44" r="6"/></g><rect x="190" y="10" width="50" height="50" rx="12" fill="#e7e1f6"/><circle cx="215" cy="35" r="16" fill="#fff" stroke="#b6a6e3" stroke-width="3"/><path d="M215 19a16 16 0 0 1 0 32z" fill="#b6a6e3"/></svg>
@@ -836,7 +836,7 @@
   document.addEventListener('touchmove', e => { if (e.target.closest('#stage') || e.target.closest('.mat.drawing')) e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('../../sw.js').catch(() => { });
 
   // test hook
   window.CI.app = { get R() { return R; }, get Q() { return Q; }, get W() { return W; }, get demo() { return demo; }, go, save, S, spoken, answer, startRound, showMe };
