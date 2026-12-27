@@ -116,6 +116,7 @@ for (const d of M.DECKS) for (let l = 1; l <= M.MAX; l++) for (let i = 0; i < 20
 }
 { const seen = new Set(); for (let i = 0; i < 300; i++) M.board('numbers', 5).cards.forEach(c => seen.add(c.v)); ok(seen.size === 11, 'every number from 0 to 10 turns up'); }
 Object.keys(M.ANIMALS).forEach(a => ok(V['an_' + a] && V['w_' + a], 'voices for ' + a));
+{ const cr = fs.readFileSync(path.join(root, 'games/match/credits.html'), 'utf8'); Object.keys(M.ANIMALS).forEach(a => ok(cr.toLowerCase().includes(`<b>${a}</b>: `), 'credit for the sound of ' + a)); }
 Object.entries(M.KEY).forEach(([l, w]) => ok(V['w_' + w] && (l === 'x' ? w.endsWith('x') : w[0] === l), 'key word for ' + l));
 for (let i = 0; i <= 10; i++) ok(V['n_' + i], 'voice for number ' + i);
 [6, 8, 12, 16].forEach(n => [true, false].forEach(w => ok(n % M.columns(n, w) === 0, 'cards fill the grid')));

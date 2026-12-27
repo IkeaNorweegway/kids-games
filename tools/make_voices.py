@@ -23,12 +23,7 @@ WORDS = '''sun sock sandwich moon mouse monkey milk tiger turtle tent tomato bea
 penguin cat car corn carrot cow key kite dog duck door dolphin hat horse house hippo lion leaf lemon ladybug rabbit rainbow rocket
 robot nose nut goat guitar gorilla whale watermelon zebra violin van volcano apple ant alligator octopus egg elephant umbrella
 insect juice queen yo-yo bed bat bug cup pen web map box bag leg rat hen sheep rooster bee snake owl'''.split()
-# animal sounds as someone would act them out, in phonemes
-ANIMAL_SOUNDS = {
-    'cow': 'mˈuːːː, mˈuːːː!', 'dog': 'wˈʊf wˈʊf, wˈʊf wˈʊf!', 'cat': 'miːˈaʊ, miːˈaʊ!', 'duck': 'kwˈæk, kwˈæk, kwˈæk!', 'pig': 'ˈɔɪŋk, ˈɔɪŋk, ˈɔɪŋk!',
-    'sheep': 'bˈæːːː, bˈæːːː!', 'horse': 'nˈeɪːː, nˈeɪːː!', 'rooster': 'kˈɑːk ɐ dˈuːdəl dˈuːː!', 'lion': 'ɹˈɔːːɹ, ɹˈɔːːɹ!', 'frog': 'ɹˈɪbɪt, ɹˈɪbɪt!',
-    'bee': 'bˈʌzːːː, bˈʌzːːː!', 'snake': 'hˈɪsːːː, hˈɪsːːː!', 'mouse': 'skwˈiːk, skwˈiːk, skwˈiːk!', 'owl': 'hˈuː hˈuːː, hˈuː hˈuːː!',
-}
+# The animal sounds (an_...) in shared/voices.js are real recordings, credited in games/match/credits.html; this tool leaves them as they are.
 NUMBERS = 'zero one two three four five six seven eight nine ten'.split()
 PROMPTS = {
     'p_first': 'Which one starts with this sound?', 'p_build': 'Make the word.', 'p_next': 'What comes next?', 'p_gap': 'Which one is missing?', 'p_gap2': 'Two are missing! What goes in the shiny box?', 'p_grow': 'Look how it grows! Which one is missing?',
@@ -51,7 +46,6 @@ def jobs():
     out.append(('shared', 'ph_c', letter_sounds.WORDS['k'] + '.', 'letter'))
     out += [('shared', 'w_' + w, w + '.', False) for w in KEY.values()]
     out += [('shared', 'w_' + w, w + '.', False) for w in WORDS]
-    out += [('shared', 'an_' + k, t, 'phonemes') for k, t in ANIMAL_SOUNDS.items()]
     out += [('shared', f'n_{i}', t + '.', False) for i, t in enumerate(NUMBERS)]
     out += [('shared', k, t, False) for k, t in PROMPTS.items()]
     out += [('shared', 'mz_' + a, f'Help the {a} find the {b}.', False) for a, b in MAZES.items()]
@@ -65,7 +59,7 @@ tts = None
 LEAD = 'Here is the next word. '
 
 
-def speak(text, phonemes=False, speed=SPEED):
+def speak(text, speed=SPEED):
     global tts
     import numpy as np
     if tts is None:
@@ -74,7 +68,7 @@ def speak(text, phonemes=False, speed=SPEED):
         so = ort.SessionOptions(); so.intra_op_num_threads = 2
         tts = Kokoro.from_session(ort.InferenceSession(os.path.join(MODELS, 'kokoro-v1.0.onnx'), so, providers=['CPUExecutionProvider']), os.path.join(MODELS, 'voices-v1.0.bin'))
     say = lambda t: tts.tokenizer.phonemize(t, 'en-us')
-    audio, sr = tts._create_audio(say(LEAD) + ' ' + (text if phonemes else say(text)), tts.get_voice_style(VOICE), speed)
+    audio, sr = tts._create_audio(say(LEAD) + ' ' + say(text), tts.get_voice_style(VOICE), speed)
     a = np.asarray(audio, dtype=np.float32).ravel()
     step = 120
     quiet = [float(np.sqrt((a[i:i + 240] ** 2).mean())) < 0.012 * float(np.abs(a).max()) for i in range(0, len(a) - 240, step)]
@@ -92,7 +86,7 @@ def speak(text, phonemes=False, speed=SPEED):
 def record(job):
     import numpy as np
     where, key, text, how = job
-    audio, sr = speak(text, how == 'phonemes', 0.7 if how == 'letter' else SPEED)
+    audio, sr = speak(text, 0.7 if how == 'letter' else SPEED)
     if how == 'letter': audio = letter_sounds.cut(key[3:].replace('c', 'k'), audio)
     audio = np.asarray(audio, dtype=np.float32)
     audio = audio * (0.8 / max(1e-4, float(np.abs(audio).max())))      # same loudness for every clip

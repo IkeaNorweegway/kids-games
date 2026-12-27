@@ -1,12 +1,12 @@
 // One offline cache for the whole app: the home page and every game.
 // Bump CACHE when any file listed here changes. tests/test_app.cjs checks that no file is missing from the list.
-const CACHE = 'kids-home-v6';
+const CACHE = 'kids-home-v7';
 const GAMES = {
   handwriting: ['app.css', 'app.js', 'core.js', 'glyphs.js', 'puzzles.js', 'puzzles-ui.js'],
   math: ['app.css', 'app.js', 'core.js', 'hwcore.js', 'glyphs.js'],
   mazes: ['app.css', 'app.js', 'core.js'],
   sounds: ['app.css', 'app.js', 'core.js'],
-  match: ['app.css', 'app.js', 'core.js'],
+  match: ['app.css', 'app.js', 'core.js', 'credits.html'],
   patterns: ['app.css', 'app.js', 'core.js'],
   music: ['app.css', 'app.js', 'core.js'],
   zoo: ['app.js', 'animals.js', 'voices.js']

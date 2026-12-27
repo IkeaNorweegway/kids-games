@@ -72,7 +72,7 @@
     else if (act === 'say') { if (B && !B.busy) { if (B.up.length) say(...voice(B.cards[B.up[0]])); else say('p_match'); } }
     else if (act === 'card') flip(+e.dataset.i);
     else if (act === 'grownup') K.grownup({
-      title: 'Match It!', note: 'Numbers: a digit goes with its ten frame, 0 to 10. Animals: a sound goes with its animal. Letters: a sound goes with its letter. Level 1 has 3 pairs, all face up. Levels 2 to 5 are memory games with 3, 4, 6 and 8 pairs. Three stars move a deck up a level and one star moves it down.',
+      title: 'Match It!', note: 'Numbers: a digit goes with its ten frame, 0 to 10. Animals: a sound goes with its animal. Letters: a sound goes with its letter. Level 1 has 3 pairs, all face up. Levels 2 to 5 are memory games with 3, 4, 6 and 8 pairs. Three stars move a deck up a level and one star moves it down. <a href="credits.html">Who recorded the animal sounds</a>',
       rows: C.DECKS.map(d => ({ label: DECK[d][0] + ' level', get: () => lvl(d), set: v => { S.levels[d] = +v; st.save(); }, choices: C.LEVELS.map((_, i) => [i + 1, String(i + 1)]) })),
       reset: () => { S.stars = 0; S.levels = {}; st.save(); }
     }, home);
