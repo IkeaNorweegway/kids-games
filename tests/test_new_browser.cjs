@@ -20,30 +20,52 @@ const q = `GAME.K.R && GAME.K.R.qs[GAME.K.R.i]`;
 const T = {
   async mazes(B) {
     await B.go('/games/mazes/'); await sizes(B, 'mazes', 'home'); await B.ev(`KIT.prefs.data.sound = false`);
-    ok(await B.ev(`document.querySelectorAll('.mz').length`) === 8 && await B.ev(`document.querySelectorAll('.mz:not(.locked)').length`) === 1, 'eight mazes, the first one open');
-    // moves along cell centres with the mouse, from step a to step b of the way through
-    const walk = async (a, b) => {
-      const p = await B.ev(`(() => { const r = document.querySelector('#cv').getBoundingClientRect(), G = HW.pz.G; return HW.puzzles.solveFrom(G.maze, 0).map(c => { const q = HW.pz.toPx(HW.puzzles.centre(G.maze, c)); return [r.left + q.x, r.top + q.y]; }); })()`);
-      const go = p.slice(a, b), m = (type, [x, y]) => B.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
-      await m('mousePressed', go[0]); for (const q of go) await m('mouseMoved', q); await m('mouseReleased', go[go.length - 1]); return p.length;
+    ok(await B.ev(`document.querySelectorAll('.mz').length`) === 16 && await B.ev(`document.querySelectorAll('.mz:not(.locked)').length`) === 1, 'sixteen mazes, the first one open');
+    // the cells from the start to the finish; all: by way of everything still lying about, nearest first
+    const route = all => B.ev(`(() => { const G = HW.pz.G, Z = HW.puzzles, m = G.maze; let at = m.start, cells = [at];
+      const left = ${all} ? m.items.map(x => x.cell) : [];
+      while (left.length) { const ways = left.map(c => Z.solveFrom(m, at, c)).sort((a, b) => a.length - b.length), w = ways[0]; cells.push(...w.slice(1)); at = w[w.length - 1]; left.splice(left.indexOf(at), 1); }
+      cells.push(...Z.solveFrom(m, at).slice(1)); return cells; })()`);
+    // moves along cell centres with the mouse
+    const walk = async (cells, a, b) => {
+      const go = await B.ev(`(() => { const r = document.querySelector('#cv').getBoundingClientRect(); return ${JSON.stringify(cells.slice(a, b))}.map(c => { const q = HW.pz.toPx(HW.puzzles.centre(HW.pz.G.maze, c)); return [r.left + q.x, r.top + q.y]; }); })()`);
+      const m = (type, [x, y]) => B.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+      await m('mousePressed', go[0]); for (const q of go) await m('mouseMoved', q); await m('mouseReleased', go[go.length - 1]);
     };
-    await B.tap('.mz.next'); ok(await B.ev(`HW.pz.G.i`) === 0 && await B.ev(`KIT.spoken.includes('mz_panda')`), 'the glowing maze opens and says who looks for what');
+    await B.tap('.mz.next'); ok(await B.ev(`HW.pz.G.i`) === 0 && await B.ev(`KIT.spoken.includes('mz_koala')`), 'the glowing maze opens and says who looks for what');
+    ok(await B.ev(`document.querySelectorAll('.got i').length === 3 && !document.querySelector('.got i.on') && HW.pz.G.maze.inside.includes(false)`), 'a shaped maze with three things to find, none yet');
     await sizes(B, 'mazes', 'play');
-    const n = await walk(0, 9); ok(await B.ev(`HW.pz.G.T.path.length`) === 9, 'part of the way'); await walk(8, n);
-    ok(await B.ev(`HW.pz.G.done && HW.pz.G.stars`) === 3, 'finished with three stars'); ok(await B.until(`!!document.querySelector('#pzwin')`), 'the stars sheet shows'); await B.shot(path.join(dir, 'mazes-win.png'));
-    ok(await B.ev(`JSON.parse(localStorage['mazeit-v1']).stars.h1`) === 3, 'saved');
+    let way = await route(true);
+    await walk(way, 0, 6); ok(await B.ev(`HW.pz.G.T.path.length > 1 && !HW.pz.G.T.bumps`), 'part of the way'); await B.shot(path.join(dir, 'mazes-part.png'));
+    const at = await B.ev(`HW.pz.G.T.head()`); await walk(way, way.indexOf(at), 999);
+    ok(await B.ev(`HW.pz.G.done && HW.pz.G.stars`) === 3 && await B.ev(`document.querySelectorAll('.got i.on').length`) === 3, 'everything found and finished: three stars');
+    ok(await B.until(`!!document.querySelector('#pzwin')`), 'the stars sheet shows'); ok(await B.ev(`document.querySelectorAll('#pzwin .found i.on').length`) === 3, 'with the things found'); await B.sleep(900); await B.shot(path.join(dir, 'mazes-win.png'));
+    ok(await B.ev(`JSON.parse(localStorage['mazeit-v1']).stars['s-heart']`) === 3, 'saved');
     await B.tap('#pzwin [data-act=pz-next]'); ok(await B.ev(`HW.pz.G.i`) === 1, 'next opens the second maze');
-    await B.tap('[data-act=pz-hint]'); await B.sleep(1500); await B.shot(path.join(dir, 'mazes-hint.png'));
-    await walk(0, 999); ok(await B.ev(`HW.pz.G.done && HW.pz.G.stars`) === 2, 'with help: two stars');
+    await B.tap('[data-act=pz-hint]');
+    ok(await B.ev(`(() => { const G = HW.pz.G, end = G.hint.cells[G.hint.cells.length - 1]; return end in G.maze.itemAt; })()`), 'help leads to a thing first');
+    await B.sleep(1500); await B.shot(path.join(dir, 'mazes-hint.png'));
+    way = await route(false); await walk(way, 0, 999);
+    ok(await B.ev(`HW.pz.G.done && HW.pz.G.stars`) === 2, 'with help: two stars');
     await B.until(`!!document.querySelector('#pzwin')`); await B.tap('#pzwin [data-act=mazes]');
     ok(await B.ev(`document.querySelectorAll('.mz:not(.locked)').length`) === 3 && await B.ev(`document.querySelector('.starcount b').textContent`) === '5', 'back home: third one open, five stars');
     await B.shot(path.join(dir, 'mazes-home-after.png'));
-    await B.ev(`GAME.S.unlockAll = true; GAME.home()`); ok(await B.ev(`document.querySelectorAll('.mz.locked').length`) === 0, 'the grown-up setting opens them all'); await B.ev(`GAME.S.unlockAll = false`);
+    // straight to the finish past something off the way: it still finishes, but without the third star
+    await B.tap('.mz.next'); way = await route(false); await walk(way, 0, 999);
+    ok(await B.ev(`HW.pz.G.done && HW.pz.G.T.got.size < HW.pz.G.maze.items.length && !HW.pz.G.T.bumps && HW.pz.G.stars`) === 2, 'something left behind: two stars');
+    await B.until(`!!document.querySelector('#pzwin')`); await B.tap('#pzwin [data-act=pz-again]');
+    ok(await B.ev(`!HW.pz.G.T.got.size && !document.querySelector('.got i.on')`), 'again: everything is back');
+    await B.ev(`GAME.S.unlockAll = true; GAME.home()`); ok(await B.ev(`document.querySelectorAll('.mz.locked').length`) === 0, 'the grown-up setting opens them all'); await B.shot(path.join(dir, 'mazes-home-all.png')); await B.ev(`GAME.S.unlockAll = false`);
     for (const [name, w, h] of SIZES) {
-      await B.size(w, h); await B.ev(`HW.pz.play('maze', 7, 7)`); await B.sleep(150); await B.shot(path.join(dir, `mazes-hardest-${name}.png`));
-      ok(await B.ev(`HW.pz.G.geo.s`) >= (h < 700 ? 34 : 38), `hardest maze, ${name}: paths wide enough: ${await B.ev(`HW.pz.G.geo.s`)}`);
-      ok(await B.ev(`HW.pz.G.maze.rows > HW.pz.G.maze.cols`) === (h > w), `hardest maze stands the way the screen does, ${name}`);
-      await walk(0, 999); ok(await B.ev(`HW.pz.G.done`), `hardest maze can be finished, ${name}`);
+      await B.size(w, h); await B.ev(`GAME.home()`); await B.sleep(100); await B.shot(path.join(dir, `mazes-home-${name}.png`));
+      for (let i = 0; i < 16; i++) {
+        await B.ev(`HW.pz.play('maze', ${i}, 7)`); await B.sleep(100);
+        ok(await B.ev(`HW.pz.G.geo.s`) >= (h < 700 ? 34 : 38), `maze ${i + 1}, ${name}: paths wide enough: ${await B.ev(`HW.pz.G.geo.s`)}`);
+        ok(await B.ev(`HW.pz.G.maze.rows > HW.pz.G.maze.cols`) === (h > w), `maze ${i + 1} stands the way the screen does, ${name}`);
+        if (i >= 14 || (name === 'land' && !(i % 2))) await B.shot(path.join(dir, `mazes-${i + 1}-${name}.png`));
+        if (i < 14) continue;
+        await walk(await route(true), 0, 999); ok(await B.ev(`HW.pz.G.done && HW.pz.G.stars`) === 3, `maze ${i + 1}: everything can be found and finished, ${name}`);
+      }
     }
     await B.size(1024, 768);
   },
@@ -87,7 +109,7 @@ const T = {
             }
             if (lv === 3 && !i) await B.shot(path.join(dir, 'patterns-sorted.png'));
           } else {
-            const a = await B.ev(k === 'odd' ? `(${q}).at` : `(${q}).choices.findIndex(c => CORE.same(c, (${q}).answer))`);
+            const a = await B.ev(k === 'odd' ? `(${q}).at` : `(${q}).choices.findIndex(c => CORE.same(c, GAME.want()))`);
             if (!i) { await B.tap(`.pick[data-i="${(a + 1) % 3}"]`); ok(await B.ev(`KIT.R.misses`) === 1, k + ': a wrong pick counts once'); }
             await B.tap(`.pick[data-i="${a}"]`); ok(await B.ev(`!!document.querySelector('.pick.yes')`), k + ': right pick');
           }
@@ -96,6 +118,26 @@ const T = {
         await B.tap('.bar [data-act=home]');
       }
     }
+    // level 4: growing towers, then two gaps
+    await B.ev(`GAME.S.levels.next = { level: 4, streak: 0, miss: 0 }`); await B.tap('[data-kind=next]');
+    const at = () => B.ev(`(${q}).choices.findIndex(c => CORE.same(c, GAME.want()))`);
+    ok(await B.ev(`(${q}).how`) === 'grow' && await B.ev(`KIT.spoken[KIT.spoken.length - 1]`) === 'p_grow', 'level 4 starts with towers');
+    await B.ev(`GAME.run([Object.assign(CORE.MAKE.next(4, () => 0.99, 0)), CORE.MAKE.next(4, Math.random, 1), CORE.MAKE.next(4, Math.random, 0)])`);
+    ok(await B.ev(`(${q}).seq.length`) === 4, 'the highest towers'); await sizes(B, 'patterns', 'grow');
+    const inside = `[...document.querySelectorAll('.pick,.bead')].every(e => { const r = e.getBoundingClientRect(); return [...e.querySelectorAll('svg')].every(s => { const b = s.getBoundingClientRect(); return b.top >= r.top - 1 && b.bottom <= r.bottom + 1 && b.left >= r.left - 1 && b.right <= r.right + 1; }); })`;
+    ok(await B.ev(inside), 'towers stay inside their boxes');
+    let a = await at(); await B.tap(`.pick[data-i="${(a + 1) % 3}"]`); ok(await B.ev(`KIT.R.misses`) === 1, 'grow: a wrong tower counts once');
+    await B.tap(`.pick[data-i="${a}"]`); ok(await B.ev(`document.querySelector('.bead.filled svg') !== null`) && await B.ev(inside), 'grow: the right tower fills the gap'); await B.shot(path.join(dir, 'patterns-grow-done.png'));
+    ok(await B.until(`KIT.R && KIT.R.i === 1`), 'grow: moves on'); await sizes(B, 'patterns', 'two');
+    ok(await B.ev(`document.querySelectorAll('.bead.gap').length === 2 && document.querySelectorAll('.bead.now').length === 1`), 'two gaps, one shines');
+    a = await at(); await B.tap(`.pick[data-i="${(a + 1) % 3}"]`); await B.tap(`.pick[data-i="${a}"]`);
+    ok(await B.ev(`GAME.T.at === 1 && KIT.R.i === 1 && document.querySelectorAll('.bead.filled').length === 1`), 'the first gap is filled, the second one shines');
+    await B.shot(path.join(dir, 'patterns-two-half.png'));
+    ok(await B.until(`!document.querySelector('.pick.yes, .pick.no')`), 'the choices come back for the second gap');
+    await B.tap(`.pick[data-i="${await at()}"]`); ok(await B.ev(`document.querySelectorAll('.bead.filled').length`) === 2, 'both filled');
+    ok(await B.until(`KIT.R && KIT.R.i === 2`), 'two gaps: moves on'); ok(await B.ev(`KIT.R.results.join()`) === '2,2', 'one miss each');
+    await B.tap(`.pick[data-i="${await at()}"]`); ok(await B.until(`!!document.querySelector('#win')`), 'stars at the end'); await B.tap('#win [data-act=home]');
+    ok(await B.ev(`GAME.S.levels.next.level`) === 3, 'two misses in a row go back to level 3');
     await B.tap('[data-act=play]'); ok(await B.ev(`KIT.R.qs.map(x => x.kind).join()`) === 'next,sort,odd,next,sort,odd', 'the big button mixes all three');
   },
   async match(B) {

@@ -13,24 +13,32 @@
   const COL = { wall: '#a9bdd6', floor: '#f7fafd', walked: '#eaf7f1', line: '#7fcfae', oops: '#eaa9a0', dot: '#9fbbdc', ink: '#6f8fc0', num: '#5d7090', guide: 'rgba(159,187,220,0.55)' };
 
   // ───────────── little pictures for the path ─────────────
+  // is this cell part of the maze? (Maze It has shaped mazes)
+  const has = (m, x, y) => x >= 0 && y >= 0 && x < m.cols && y < m.rows && (!m.inside || m.inside[y * m.cols + x]);
+  function floorPath(m, s) {
+    let d = '';
+    for (let c = 0; c < m.open.length; c++) if (has(m, c % m.cols, Math.floor(c / m.cols))) d += `M${(c % m.cols) * s} ${Math.floor(c / m.cols) * s}h${s}v${s}h-${s}z`;
+    return d;
+  }
   function wallPath(m, s, ox, oy) {
     let d = '';
     const L = (x1, y1, x2, y2) => { d += `M${(ox + x1 * s).toFixed(1)} ${(oy + y1 * s).toFixed(1)}L${(ox + x2 * s).toFixed(1)} ${(oy + y2 * s).toFixed(1)}`; };
     for (let c = 0; c < m.open.length; c++) {
       const x = c % m.cols, y = Math.floor(c / m.cols), o = m.open[c];
+      if (!has(m, x, y)) continue;
       if (!(o & Z.N)) L(x, y, x + 1, y);
       if (!(o & Z.W)) L(x, y, x, y + 1);
-      if (x === m.cols - 1 && !(o & Z.E)) L(x + 1, y, x + 1, y + 1);
-      if (y === m.rows - 1 && !(o & Z.S)) L(x, y + 1, x + 1, y + 1);
+      if (!has(m, x + 1, y)) L(x + 1, y, x + 1, y + 1);
+      if (!has(m, x, y + 1)) L(x, y + 1, x + 1, y + 1);
     }
     return d;
   }
   function mazeThumb(it) {
     const m = Z.mazeFor(it, it.seed), s = 10;
     const w = it.cols * s, h = it.rows * s;
-    return `<svg viewBox="-3 -3 ${w + 6} ${h + 6}" aria-hidden="true"><path d="${wallPath(m, s, 0, 0)}" class="mw"/>
-      <text x="${s / 2}" y="${s / 2}" font-size="${s * 0.72}" text-anchor="middle" dominant-baseline="central">${it.who}</text>
-      <text x="${w - s / 2}" y="${h - s / 2}" font-size="${s * 0.72}" text-anchor="middle" dominant-baseline="central">${it.goal}</text></svg>`;
+    const mark = (c, ch) => { const p = Z.centre(m, c); return `<text x="${p.x * s}" y="${p.y * s}" font-size="${s * 0.72}" text-anchor="middle" dominant-baseline="central">${ch}</text>`; };
+    return `<svg viewBox="-3 -3 ${w + 6} ${h + 6}" aria-hidden="true">${m.inside ? `<path d="${floorPath(m, s)}" class="mf"/>` : ''}<path d="${wallPath(m, s, 0, 0)}" class="mw"/>
+      ${mark(m.start, it.who)}${mark(m.end, it.goal)}</svg>`;
   }
   const ptsAttr = pts => pts.map(p => p.join(',')).join(' ');
   function extrasSVG(pic) {
@@ -67,10 +75,10 @@
     stop();
     const item = list(kind)[i]; if (!item) return;
     G = { kind, i, item, done: false, hinted: false, stray: [], fade: null, hint: null, nudge: 0, bumpsSeen: 0 };
-    if (kind === 'maze') { G.seed = seed == null ? Math.floor(Math.random() * 1e9) : seed; G.tall = tall == null ? innerHeight > innerWidth : tall; G.maze = Z.mazeFor(item, G.seed, G.tall); G.T = Z.mazeTracker(G.maze); }
+    if (kind === 'maze') { G.seed = seed == null ? Math.floor(Math.random() * 1e9) : seed; G.tall = tall == null ? innerHeight > innerWidth : tall; G.maze = Z.mazeFor(item, G.seed, G.tall); G.T = Z.mazeTracker(G.maze); G.gotSeen = new Set(); G.pops = []; }
     else G.T = Z.dotsTracker(item);
     app.className = 'screen play';
-    app.innerHTML = `<header class="bar">${btn(kind === 'maze' ? 'mazes' : 'dots', 'back', 'Back')}<span></span><span class="starcount">${star(true)}<b>${U.totalStars()}</b></span></header>
+    app.innerHTML = `<header class="bar">${btn(kind === 'maze' ? 'mazes' : 'dots', 'back', 'Back')}${tray('got')}<span class="starcount">${star(true)}<b>${U.totalStars()}</b></span></header>
       <div id="stage"><canvas id="cv"></canvas></div>
       <footer class="tools">${btn('pz-hint', 'watch', 'Show me', '', 'big2')}${btn('pz-redo', 'replay', 'Try again', '', 'big2')}${btn('pz-say', 'speaker', 'Say it', '', 'big2')}</footer>`;
     wrap = $('#stage'); cv = $('#cv'); ctx = cv.getContext('2d');
@@ -78,6 +86,21 @@
     window.addEventListener('resize', size);
     if (kind === 'maze') say(item.line);
     raf = requestAnimationFrame(loop);
+  }
+  // the things to collect, one slot each, the same kinds side by side; they light up once picked up
+  function tray(cls) {
+    const items = G.kind === 'maze' && G.maze.items;
+    if (!items) return '<span></span>';
+    return `<span class="${cls}" aria-hidden="true">${items.map((x, k) => [x.ch, k]).sort().map(([ch, k]) => `<i class="emo ${G.T.got.has(k) ? 'on' : ''}" data-k="${k}">${ch}</i>`).join('')}</span>`;
+  }
+  function collect() {
+    for (const k of G.T.got) {
+      if (G.gotSeen.has(k)) continue;
+      G.gotSeen.add(k);
+      G.pops.push({ k, t: performance.now() });
+      const slot = app.querySelector(`.got [data-k="${k}"]`); if (slot) slot.classList.add('on');
+      (sfx.get || sfx.stroke)(G.gotSeen.size);
+    }
   }
   function stop() {
     G = null; cancelAnimationFrame(raf); raf = 0; pen.active = false;
@@ -152,6 +175,7 @@
       if (r === 'bump' || r === 'blocked') G.stray.push(p);
       else if (G.stray.length) { G.fade = { pts: G.stray, t: performance.now() }; G.stray = []; }
       if (T.bumps > G.bumpsSeen) { G.bumpsSeen = T.bumps; sfx.oops(); }
+      collect();
       if (r === 'done') finish();
     } else {
       if (r === 'reach' || r === 'done') { sfx.stroke(); say(String(T.cur + 1)); }
@@ -163,7 +187,7 @@
   function finish() {
     G.done = true; G.doneAt = performance.now(); pen.active = false;
     const kind = G.kind, item = G.item;
-    const stars = kind === 'maze' ? Z.mazeStars(G.T.bumps, G.hinted, item.slack) : Z.dotsStars(G.T.strays, G.hinted);
+    const stars = kind === 'maze' ? Z.mazeStars(G.T.bumps, G.hinted, item.slack, (G.maze.items || []).length - G.T.got.size) : Z.dotsStars(G.T.strays, G.hinted);
     G.stars = stars;
     pz(kind)[item.id] = Math.max(pz(kind)[item.id] || 0, stars); U.persist();
     sfx.done();
@@ -176,7 +200,7 @@
     const ov = document.createElement('div');
     ov.className = 'modal win'; ov.id = 'pzwin';
     ov.innerHTML = `<div class="sheet"><div class="bigstars">${[1, 2, 3].map(i => `<span style="animation-delay:${(i - 1) * 0.25}s">${star(i <= stars)}</span>`).join('')}</div>
-      <div class="actions">${btn('pz-again', 'replay', 'Again', '', 'big2')}${btn(kind === 'maze' ? 'mazes' : 'dots', 'back', 'Back', '', 'big2')}${hasNext ? btn('pz-next', 'next', 'Next', '', 'big2 go') : ''}</div></div>`;
+      ${kind === 'maze' && G.maze.items ? tray('found') : ''}<div class="actions">${btn('pz-again', 'replay', 'Again', '', 'big2')}${btn(kind === 'maze' ? 'mazes' : 'dots', 'back', 'Back', '', 'big2')}${hasNext ? btn('pz-next', 'next', 'Next', '', 'big2 go') : ''}</div></div>`;
     document.body.appendChild(ov);
   }
 
@@ -219,7 +243,8 @@
 
   function drawMaze(now) {
     const m = G.maze, T = G.T, { s, ox, oy } = G.geo;
-    ctx.fillStyle = COL.floor; ctx.fillRect(ox, oy, m.cols * s, m.rows * s);
+    ctx.fillStyle = COL.floor;
+    for (let c = 0; c < m.open.length; c++) { const x = c % m.cols, y = Math.floor(c / m.cols); if (has(m, x, y)) ctx.fillRect(ox + x * s, oy + y * s, s, s); }
     ctx.fillStyle = COL.walked;
     T.path.forEach(c => ctx.fillRect(ox + (c % m.cols) * s, oy + Math.floor(c / m.cols) * s, s, s));
     // the way to go, when she asks: a green trail runs from where she is to the finish
@@ -239,6 +264,17 @@
     if (G.stray.length) line(G.stray, COL.oops, w * 0.8);
     fadeLine(now, w * 0.8);
     const goal = toPx(Z.centre(m, m.end)), es = s * 0.62;
+    // the things still lying about, gently bobbing; one just picked up floats up and fades
+    (m.items || []).forEach((x, k) => {
+      if (T.got.has(k)) return;
+      const p = toPx(Z.centre(m, x.cell));
+      emoji(x.ch, { x: p.x, y: p.y + Math.sin(now / 420 + k) * s * 0.05 }, s * 0.56);
+    });
+    G.pops = G.pops.filter(q => now - q.t < 600);
+    G.pops.forEach(q => {
+      const u = Math.max(0, now - q.t) / 600, p = toPx(Z.centre(m, m.items[q.k].cell));
+      ctx.globalAlpha = 1 - u; emoji(m.items[q.k].ch, { x: p.x, y: p.y - u * s * 0.9 }, s * (0.6 + u * 0.5)); ctx.globalAlpha = 1;
+    });
     if (!G.done) emoji(G.item.goal, { x: goal.x, y: goal.y + Math.sin(now / 400) * s * 0.04 }, es);
     // the animal rides at the front of her line
     const lastInk = T.ink[T.ink.length - 1];
@@ -320,7 +356,10 @@
       else say(String(G.T.target() + 1));
     } else if (act === 'pz-hint' && !G.done) {
       G.hinted = true;
-      if (G.kind === 'maze') { const cells = Z.solveFrom(G.maze, G.T.head()); G.hint = { cells, t0: performance.now(), dur: Math.min(3000, 220 * cells.length) }; }
+      if (G.kind === 'maze') {
+        // the way to the nearest thing still lying about, then to the finish
+        const left = (G.maze.items || []).filter((x, k) => !G.T.got.has(k)).map(x => Z.solveFrom(G.maze, G.T.head(), x.cell)).sort((a, b) => a.length - b.length);
+        const cells = left[0] || Z.solveFrom(G.maze, G.T.head()); G.hint = { cells, t0: performance.now(), dur: Math.min(3000, 220 * cells.length) }; }
       else { G.hint = { seg: G.T.seg, t0: performance.now() }; say(String(G.T.target() + 1)); }
     }
   });

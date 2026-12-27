@@ -22,19 +22,22 @@
   const DIRS = [[N, 0, -1, S], [E, 1, 0, W], [S, 0, 1, N], [W, -1, 0, E]];
 
   // A perfect maze (exactly one way through) carved by a depth-first walk. Start top-left, finish bottom-right.
-  function makeMaze(cols, rows, seed) {
+  // shape (Maze It): inside says which cells belong to the maze (they must all touch), start and end move the two ends,
+  // leafEnd keeps the finish a dead end, so every cell can be visited before reaching it.
+  function makeMaze(cols, rows, seed, shape) {
+    const { inside = null, start = 0, end = cols * rows - 1, leafEnd = false } = shape || {};
     const rand = rng(seed == null ? 1 : seed);
     const open = new Array(cols * rows).fill(0), seen = new Array(cols * rows).fill(false);
-    const stack = [0]; seen[0] = true;
+    const stack = [start]; seen[start] = true;
     while (stack.length) {
       const c = stack[stack.length - 1], x = c % cols, y = Math.floor(c / cols);
-      const opts = DIRS.filter(([, dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen[ny * cols + nx]; });
+      const opts = leafEnd && c === end ? [] : DIRS.filter(([, dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen[ny * cols + nx] && (!inside || inside[ny * cols + nx]); });
       if (!opts.length) { stack.pop(); continue; }
       const [bit, dx, dy, back] = opts[Math.floor(rand() * opts.length)];
       const n = (y + dy) * cols + x + dx;
       open[c] |= bit; open[n] |= back; seen[n] = true; stack.push(n);
     }
-    return { cols, rows, open, start: 0, end: cols * rows - 1, seed };
+    return { cols, rows, open, inside, start, end, seed };
   }
   // can you walk straight from cell a to cell b (neighbours with no wall between)?
   function passable(m, a, b) {
@@ -42,11 +45,12 @@
     for (const [bit, dx, dy] of DIRS) if (ax + dx === bx && ay + dy === by) return !!(m.open[a] & bit);
     return false;
   }
-  // shortest way from one cell to the finish, as a list of cells
-  function solveFrom(m, from) {
+  // shortest way from one cell to the finish (or to another cell), as a list of cells
+  function solveFrom(m, from, to) {
+    if (to == null) to = m.end;
     const prev = new Array(m.open.length).fill(-1), q = [from]; prev[from] = from;
     while (q.length) {
-      const c = q.shift(); if (c === m.end) break;
+      const c = q.shift(); if (c === to) break;
       const x = c % m.cols, y = Math.floor(c / m.cols);
       for (const [bit, dx, dy] of DIRS) {
         if (!(m.open[c] & bit)) continue;
@@ -54,17 +58,18 @@
         if (prev[n] < 0) { prev[n] = c; q.push(n); }
       }
     }
-    const path = [m.end];
+    const path = [to];
     while (path[0] !== from) path.unshift(prev[path[0]]);
     return path;
   }
   const centre = (m, c) => ({ x: c % m.cols + 0.5, y: Math.floor(c / m.cols) + 0.5 });
 
   /* Follows the pencil through the maze. path = the cells walked so far, in order.
-   * Walking back along the path rubs it out; a wall stops the line until the pencil comes back to where it was. */
+   * Walking back along the path rubs it out; a wall stops the line until the pencil comes back to where it was.
+   * got: the things picked up (m.items, m.itemAt); they stay picked up when the line is rubbed out. */
   function mazeTracker(m, margin) {
     margin = margin == null ? 0.18 : margin;
-    const T = { path: [m.start], bumps: 0, blocked: false, ink: [], last: null, down: false, done: false };
+    const T = { path: [m.start], got: new Set(), bumps: 0, blocked: false, ink: [], last: null, down: false, done: false };
     const head = () => T.path[T.path.length - 1];
     function cellAt(p) {
       const h = head(), hx = h % m.cols, hy = Math.floor(h / m.cols);
@@ -81,6 +86,7 @@
       if (c >= 0 && passable(m, h, c)) {
         const at = T.path.indexOf(c);
         if (at >= 0) trim(at + 1); else T.path.push(c);
+        if (m.itemAt && c in m.itemAt) T.got.add(m.itemAt[c]);
         T.ink.push({ x: p.x, y: p.y, k: T.path.length - 1 });
         if (c === m.end) { T.done = true; return 'done'; }
         return 'ok';
@@ -115,8 +121,8 @@
     T.head = head;
     return T;
   }
-  // slack: extra bumps allowed on big mazes (Maze It)
-  const mazeStars = (bumps, hinted, slack) => Math.min(hinted ? 2 : 3, bumps <= 1 + (slack || 0) ? 3 : bumps <= 4 + 2 * (slack || 0) ? 2 : 1);
+  // slack: extra bumps allowed on big mazes (Maze It); missed: things left behind there
+  const mazeStars = (bumps, hinted, slack, missed) => Math.min(hinted || missed ? 2 : 3, bumps <= 1 + (slack || 0) ? 3 : bumps <= 4 + 2 * (slack || 0) ? 2 : 1);
   const mazeFor = (it, seed) => makeMaze(it.cols, it.rows, seed);     // Maze It puts its own list and its own mazeFor here
 
   // Twelve mazes, small to large. Each has an animal looking for something; the seed is for its picture on the path.

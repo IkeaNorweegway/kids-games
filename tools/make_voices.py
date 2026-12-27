@@ -31,12 +31,13 @@ ANIMAL_SOUNDS = {
 }
 NUMBERS = 'zero one two three four five six seven eight nine ten'.split()
 PROMPTS = {
-    'p_first': 'Which one starts with this sound?', 'p_build': 'Make the word.', 'p_next': 'What comes next?', 'p_gap': 'Which one is missing?',
+    'p_first': 'Which one starts with this sound?', 'p_build': 'Make the word.', 'p_next': 'What comes next?', 'p_gap': 'Which one is missing?', 'p_gap2': 'Two are missing! What goes in the shiny box?', 'p_grow': 'Look how it grows! Which one is missing?',
     'p_sort': 'Put the ones that go together in the same basket.', 'p_odd': 'Which one is different?', 'p_match': 'Find two that go together.',
     'p_listen': 'Listen!', 'p_turn': 'Now you play it!', 'p_follow': 'Follow the light!', 'yes': 'Yes!', 'done': 'You did it!', 'try': 'Good try! Try again.',
 }
 # Maze It: who looks for what (the same pairs as in games/mazes/core.js)
-MAZES = dict(panda='bamboo', owl='moon', octopus='shell', penguin='snowflake', whale='waves', dinosaur='volcano', unicorn='rainbow', rocket='planet')
+MAZES = dict(koala='balloon', panda='bamboo', butterfly='sunflower', owl='moon', robot='battery', octopus='shell', goat='flag', penguin='snowflake',
+             frog='flower', whale='waves', hedgehog='mushroom', dinosaur='volcano', crab='beach', unicorn='rainbow', dragon='crown', rocket='planet')
 ZOO = {
     'start': 'Oh no! The animals got out! Who will be the zoo keeper?', 'pick': 'Who do you want to be?',
     'go': 'Tap an animal to pick it up.', 'goto': 'Take it to the shiny cage.', 'try': 'Good try! Try again.',

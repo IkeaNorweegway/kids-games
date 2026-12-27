@@ -30,14 +30,15 @@
 
   window.HW.puzzles = Object.assign({}, window.HW.puzzles, { MAZES: C.MAZES, mazeFor: C.mazeFor });
   window.HW.ui = {
-    icon, btn, star, starRow, say: K.say, S, app, totalStars, sfx: Object.assign({ stroke: K.sfx.tap }, K.sfx),
+    icon, btn, star, starRow, say: K.say, S, app, totalStars,
+    sfx: Object.assign({ stroke: K.sfx.tap, get: n => { const f = 660 * Math.pow(2, n / 12); K.tone(f, 0.14, 0, 0.07); K.tone(f * 1.5, 0.22, 0.07, 0.06); } }, K.sfx),
     save: { pz: { get maze() { return S.stars; }, set maze(v) { S.stars = v; } } }, persist: st.save
   };
 
   K.onTap(act => {                               // the pz-... buttons belong to puzzles-ui.js
     if (act === 'mazes') home();
     else if (act === 'grownup') K.grownup({
-      title: 'Maze It!', note: 'Eight big mazes, from 13 by 8 up to 20 by 12. Each try is a new maze of that size. The dotted button shows the way from where the animal is now. Finishing a maze opens the next one. Three stars: at most 2 bumps (3 on the last four) and no help.',
+      title: 'Maze It!', note: 'Sixteen mazes: shapes and big rectangles take turns. There are 3 things to collect on the first and 12 on the last, further down the side paths as the mazes get harder. Each try is a new maze. The dotted button shows the way to the nearest thing, then to the end. Finishing a maze opens the next one. Three stars: everything collected, at most 2 bumps (3 on the last eight) and no help.',
       rows: [
         { label: 'Open mazes', get: () => (S.unlockAll ? '1' : ''), set: v => { S.unlockAll = !!v; st.save(); }, choices: [['', 'One at a time'], ['1', 'All of them']] },
         { label: 'Ignore fingers once a pencil is used', get: () => (S.palm ? '1' : ''), set: v => { S.palm = !!v; st.save(); }, choices: [['1', 'Yes'], ['', 'No']] }
